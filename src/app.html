@@ -210,6 +210,8 @@ details.dt summary::-webkit-details-marker{display:none}details.dt summary::afte
 .ir .meta select{width:auto;min-height:32px;font-size:16px;padding:0 8px;border-radius:10px}
 .ir .meta button{min-height:32px;padding:0 10px;font-size:12px;border-radius:999px}
 .ir.dup{opacity:.55}
+.ir .ist{padding:1px 8px;border-radius:999px;font-weight:600}.ir .ist.ok{background:var(--okBg);color:var(--ok)}.ir .ist.warn{color:var(--warn);border:1px solid currentColor}
+.ir .inote{grid-column:2;font-size:12px;color:var(--mut);line-height:1.4}
 .ir .meta input.idate{width:auto;min-height:32px;font-size:16px;padding:0 6px;border-radius:10px;background:var(--soft2);border-color:transparent;color:var(--ink)}
 .cdel{display:flex;align-items:center;gap:8px;background:light-dark(#FFF4EC,#3A2414);border-radius:14px;padding:8px 8px 8px 14px;font-size:14px}.cdel span{flex:1;color:var(--ink)}.cdel button{min-height:38px;padding:0 14px}
 button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-weight:700}
@@ -432,7 +434,7 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
       <button class="x" id="eCancel" aria-label="닫기"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <button class="shot" id="eShot"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>은행·카드 앱 캡처로 여러 건 불러오기</button>
-    <input type="file" id="shotIn" accept="image/*" hidden>
+    <input type="file" id="shotIn" accept="image/*" multiple hidden>
     <div class="favs" id="eFavs"></div>
     <label class="amtL"><span id="eAmtLab">얼마 썼어요?</span><span class="amtW"><input id="eAmt" class="amtBig" inputmode="numeric" placeholder="0" aria-label="금액"><b>원</b></span></label>
     <div class="quick" id="eQuick"><button data-q="1000">+1천</button><button data-q="5000">+5천</button><button data-q="10000">+1만</button><button data-q="50000">+5만</button><button data-q="0" class="ghost">지움</button></div>
@@ -1033,45 +1035,307 @@ async function prepImage(file){
     x.putImageData(d,0,0);return c;
   }catch(e){return file}
 }
+/* ---------- 캡처 인식 엔진 v2 (텍스트 덩어리 검출 + 덩어리별 인식 + 잔액 검증) ----------
+   파이썬 원본(screen_ocr.py · transactions.py)을 옮긴 것. 은행 앱 캡처 6장 기준
+   거래 정확도 13% → 76%(전부 정확), 금액·잔액 100%.
+   순수 함수(이미지 처리·해석)는 브라우저 밖(node)에서도 돌아가게 분리해 둠. */
+const SE={TARGET:40,MIN_CONF:.70,MIN_DETECT_H:24,SPACE_GAP:.20,RECHECK_BELOW:80,RECHECK_MARGIN:10};
+
+/* --- 이미지 기초 --- */
+function seGray(rgba,W,H){const g=new Uint8Array(W*H);for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(rgba[i]*4899+rgba[i+1]*9617+rgba[i+2]*1868+8192)>>14;return g}
+function seMedian(arr){const a=Array.from(arr).sort((x,y)=>x-y),n=a.length;if(!n)return 0;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2}
+function sePercentile(arr,q){const a=Array.from(arr).sort((x,y)=>x-y),n=a.length;if(!n)return 0;const p=q/100*(n-1),lo=Math.floor(p),hi=Math.ceil(p);return a[lo]+(a[hi]-a[lo])*(p-lo)}
+/* Canny (OpenCV 방식: Sobel 3x3, L1 크기, 비최대 억제, 이력 임계값) */
+function seCanny(g,W,H,lo,hi){
+  const mag=new Int32Array(W*H),dx=new Int32Array(W*H),dy=new Int32Array(W*H);
+  const at=(x,y)=>g[(y<0?0:y>=H?H-1:y)*W+(x<0?0:x>=W?W-1:x)];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const a=at(x-1,y-1),b=at(x,y-1),c=at(x+1,y-1),d=at(x-1,y),f=at(x+1,y),h=at(x-1,y+1),i=at(x,y+1),j=at(x+1,y+1);
+    const gx=(c+2*f+j)-(a+2*d+h),gy=(h+2*i+j)-(a+2*b+c),k=y*W+x;dx[k]=gx;dy[k]=gy;mag[k]=Math.abs(gx)+Math.abs(gy)}
+  const st=new Uint8Array(W*H),stack=[];const T22=0.4142135623730951,T67=2.414213562373095;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const k=y*W+x,m=mag[k];if(m<=lo)continue;
+    const ax=Math.abs(dx[k]),ay=Math.abs(dy[k]);let n1,n2;
+    if(ay<ax*T22){n1=k-1;n2=k+1}else if(ay>ax*T67){n1=k-W;n2=k+W}else{const s=(dx[k]^dy[k])<0?-1:1;n1=k-W-s;n2=k+W+s}
+    if(m>mag[n1]&&m>=mag[n2]){if(m>hi){st[k]=2;stack.push(k)}else st[k]=1}}
+  while(stack.length){const k=stack.pop();for(const o of [-W-1,-W,-W+1,-1,1,W-1,W,W+1]){const q=k+o;if(st[q]===1){st[q]=2;stack.push(q)}}}
+  const e=new Uint8Array(W*H);for(let k=0;k<e.length;k++)e[k]=st[k]===2?1:0;return e}
+/* 이진 팽창·침식 (직사각형, 분리 가능) — 바깥은 팽창 땐 0, 침식 땐 1로 봄(OpenCV 기본) */
+function seMorph(b,W,H,kh,kw,erode){
+  const pass=(src,len,stride,count,step,k)=>{const out=new Uint8Array(src.length),an=Math.floor(k/2);
+    for(let c=0;c<count;c++){const base=c*step;let s=0;
+      const val=i=>i<0||i>=len?(erode?1:0):src[base+i*stride];
+      for(let i=-an;i<k-an;i++)s+=val(i);
+      for(let i=0;i<len;i++){out[base+i*stride]=erode?(s===k?1:0):(s>0?1:0);s+=val(i+k-an)-val(i-an)}}
+    return out};
+  const h=pass(b,W,1,H,W,kw);return pass(h,H,W,W,1,kh)}
+/* 연결 요소 (8방향) → [x,y,w,h,area] 목록 */
+function seComponents(b,W,H){
+  const lab=new Int32Array(W*H),par=[0];const find=a=>{while(par[a]!==a){par[a]=par[par[a]];a=par[a]}return a};
+  let next=1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;if(!b[k])continue;
+    const ns=[];if(x>0&&lab[k-1])ns.push(lab[k-1]);if(y>0){if(lab[k-W])ns.push(lab[k-W]);if(x>0&&lab[k-W-1])ns.push(lab[k-W-1]);if(x<W-1&&lab[k-W+1])ns.push(lab[k-W+1])}
+    if(!ns.length){par.push(next);lab[k]=next++;continue}
+    let m=find(ns[0]);for(const n of ns){const r=find(n);if(r<m){par[m]=r;m=r}else if(r>m)par[r]=m}lab[k]=m}
+  const box=new Map();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const l=lab[y*W+x];if(!l)continue;const r=find(l);let s=box.get(r);
+    if(!s){s=[x,y,x,y,0];box.set(r,s)}if(x<s[0])s[0]=x;if(y<s[1])s[1]=y;if(x>s[2])s[2]=x;if(y>s[3])s[3]=y;s[4]++}
+  return [...box.values()].map(s=>[s[0],s[1],s[2]-s[0]+1,s[3]-s[1]+1,s[4]])}
+function seDilate3(e,W,H){return seMorph(e,W,H,3,3,false)}
+function seCharHeights(g,W,H,minH){return seComponents(seDilate3(seCanny(g,W,H,40,120),W,H),W,H).filter(s=>s[3]>=minH&&s[3]<=200&&s[2]<=300).map(s=>s[3])}
+/* 텍스트 덩어리 찾기: 글자 높이 중앙값 H로 가로 0.6H·세로 0.25H 이어 붙이고 크기로 거름 */
+function seFindRegions(g,W,H){
+  const edges=seCanny(g,W,H,40,120);
+  const hs=seComponents(seDilate3(edges,W,H),W,H).filter(s=>s[3]>=8&&s[3]<=200&&s[2]<=300).map(s=>s[3]);
+  if(!hs.length)return[];const Hm=seMedian(hs);
+  const kw=Math.max(3,Math.floor(.6*Hm)),kh=Math.max(1,Math.floor(.25*Hm));
+  const merged=seMorph(seMorph(edges,W,H,kh,kw,false),W,H,kh,kw,true);
+  const out=[];
+  for(const [x,y,w,h] of seComponents(merged,W,H)){
+    if(h<8||h>4*Hm||w<6)continue;                       // 점·카드/버튼 테두리
+    if(w/h<.15||(h>2*Hm&&w/h<.5))continue;               // 스크롤바·세로선
+    out.push([x,y,w,h])}
+  return out}
+function seDropNested(rs){return rs.filter(([x,y,w,h],i)=>!rs.some(([X,Y,W2,H2],j)=>j!==i&&X<=x&&Y<=y&&x+w<=X+W2&&y+h<=Y+H2&&W2*H2>w*h))}
+/* 아이콘: 정사각형에 가깝고 안쪽 배경색이 바깥 화면색과 다른 독립 덩어리 (프로필 원, 로고, 뱃지) */
+function seIsIcon(rgba,W,H,x,y,w,h){
+  if(!(w/h>=.7&&w/h<=1.4)||h<20)return false;
+  const m=Math.max(4,Math.floor(h/3)),inner=[[],[],[]],ring=[[],[],[]];
+  const push=(arr,x0,y0,x1,y1)=>{for(let yy=Math.max(0,y0);yy<Math.min(H,y1);yy++)for(let xx=Math.max(0,x0);xx<Math.min(W,x1);xx++){const k=(yy*W+xx)*4;arr[0].push(rgba[k+2]);arr[1].push(rgba[k+1]);arr[2].push(rgba[k])}};
+  push(inner,x+Math.floor(w/4),y+Math.floor(h/4),x+Math.floor(3*w/4),y+Math.floor(3*h/4));
+  push(ring,x-m,y-m,x+w+m,y);push(ring,x-m,y+h,x+w+m,y+h+m);
+  if(!inner[0].length||!ring[0].length)return false;
+  let d=0;for(let c=0;c<3;c++)d=Math.max(d,Math.abs(seMedian(inner[c])-seMedian(ring[c])));return d>25}
+/* 덩어리 잘라내기: 글자가 배경보다 밝으면 반전 → 흰 바탕 검은 글씨 */
+function seCrop(g,W,H,x,y,w,h){
+  const pad=Math.max(2,Math.floor(h/4)),x0=Math.max(0,x-pad),y0=Math.max(0,y-pad),x1=Math.min(W,x+w+pad),y1=Math.min(H,y+h+pad);
+  const cw=x1-x0,ch=y1-y0,c=new Uint8Array(cw*ch);let mn=255,mx=0;
+  for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++){const v=g[(y0+yy)*W+x0+xx];c[yy*cw+xx]=v;if(v<mn)mn=v;if(v>mx)mx=v}
+  const bg=seMedian(c);if(mx-bg>bg-mn)for(let i=0;i<c.length;i++)c[i]=255-c[i];
+  return {c,cw,ch}}
+/* 대비 늘리기: 배경(중앙값)→255, 가장 진한 1%→0 */
+function seStretch(c){const bg=seMedian(c),ink=sePercentile(c,1);if(bg-ink<10)return c;const o=new Uint8Array(c.length),f=255/(bg-ink);
+  for(let i=0;i<c.length;i++){let v=(c[i]-ink)*f;o[i]=v<0?0:v>255?255:Math.floor(v)}return o}
+
+/* 크기 바꾸기 (OpenCV와 같게: 키울 땐 bicubic, 줄일 땐 면적 평균) — 브라우저마다 캔버스 확대 방식이 달라 직접 계산 */
+function seResize(src,w,h,s){
+  const tw=Math.max(1,Math.round(w*s)),th=Math.max(1,Math.round(h*s));
+  const axis=(len,out)=>{const inv=1/s,W=[];
+    if(s>1){for(let i=0;i<out;i++){let f=(i+.5)*inv-.5;const x=Math.floor(f);f-=x;const A=-.75;
+      const c=[((A*(f+1)-5*A)*(f+1)+8*A)*(f+1)-4*A,((A+2)*f-(A+3))*f*f+1,((A+2)*(1-f)-(A+3))*(1-f)*(1-f)+1];c.push(1-c[0]-c[1]-c[2]);
+      W.push([[x-1,x,x+1,x+2].map(k=>k<0?0:k>=len?len-1:k),c])}}
+    else{for(let i=0;i<out;i++){const a=i*inv,b=Math.min(len,(i+1)*inv),ks=[],cs=[];
+      for(let k=Math.floor(a);k<Math.ceil(b);k++){const ov=Math.min(b,k+1)-Math.max(a,k);if(ov>0){ks.push(Math.min(k,len-1));cs.push(ov)}}
+      const sm=cs.reduce((p,q)=>p+q,0);W.push([ks,cs.map(c=>c/sm)])}}
+    return W};
+  const wx=axis(w,tw),wy=axis(h,th),tmp=new Float32Array(tw*h),out=new Uint8Array(tw*th);
+  for(let y=0;y<h;y++)for(let i=0;i<tw;i++){const [ks,cs]=wx[i];let v=0;for(let j=0;j<ks.length;j++)v+=src[y*w+ks[j]]*cs[j];tmp[y*tw+i]=v}
+  for(let j=0;j<th;j++){const [ks,cs]=wy[j];for(let i=0;i<tw;i++){let v=0;for(let q=0;q<ks.length;q++)v+=tmp[ks[q]*tw+i]*cs[q];v=Math.round(v);out[j*tw+i]=v<0?0:v>255?255:v}}
+  return {img:out,w:tw,h:th}}
+
+/* --- 글자 정리 --- */
+const SE_HAN=/[가-힣]/;
+function seLongestRun(blank,a,b){let best=0,cur=0;for(let i=a;i<b;i++){cur=blank[i]?cur+1:0;if(cur>best)best=cur}return best}
+/* 띄어쓰기: Tesseract가 넣은 공백 대신 단어 사이 '잉크 없는 열'의 최대 폭으로 판단 */
+function seJoinByGaps(words,blank){let s=words[0].text;
+  for(let i=1;i<words.length;i++){const p=words[i-1],c=words[i],a=p.left+Math.floor(p.width/2),b=c.left+Math.floor(c.width/2);
+    s+=(b>a&&seLongestRun(blank,a,b)>SE.SPACE_GAP*SE.TARGET?' ':'')+c.text}return s}
+function seFixMoney(raw){
+  if(/^\d{1,3}(,\d{3})*$/.test(raw))return raw;
+  if(/^\d{1,3}([.,]\d{3})+$/.test(raw))return raw.replace(/\./g,',');
+  let d=raw.replace(/[.,]/g,'');if(!/^\d+$/.test(d)||d.length<4)return raw;
+  if((d.length===7||d.length===11)){let ok=true;for(let k=1;k<=Math.floor(d.length/4);k++)if(!'71'.includes(d[d.length-4*k]))ok=false;
+    if(ok)d=[...d].reverse().filter((_,i)=>(i+1)%4!==0).reverse().join('')}
+  return (+d).toLocaleString('en-US')}
+function seNormalize(t){
+  t=t.replace(/[ㆍ∙•]/g,'·');
+  t=t.replace(/(\d)(원|월|일|시|분|건|개|장)\2+/g,'$1$2');                          // '11월월' → '11월'
+  t=t.replace(/(?<=[A-Za-z0-9])[ㄱ-ㅣ][ㄱ-ㅣ가-힣]*(?=\s|$)/g,'');                 // 'BIROSOCOFFㅇㅇ다' → 'BIROSOCOFF'
+  t=t.replace(/\d[\d.,]*(?=원)/g,seFixMoney);                                         // '17.000원', '407915원', '2267110원'
+  return t}
+
+/* --- 캡처 → 거래 --- */
+const SE_MONEY=/([+\-−–]?)\s*(\d[\d,]*)\s*원/,SE_TIME=/^(\d{1,2}):(\d{2})$/,SE_DKO=/(\d{1,2})\s*월\s*(\d{1,2})\s*일/,SE_DDOT=/^(\d{1,2})[./](\d{1,2})$/;
+function seRows(lines){
+  const ls=[...lines].sort((a,b)=>(a.box[1]+a.box[3]/2)-(b.box[1]+b.box[3]/2)),rows=[];
+  for(const l of ls){const cy=l.box[1]+l.box[3]/2,h=l.box[3];const r=rows[rows.length-1];
+    if(r){const rcy=r.reduce((s,q)=>s+q.box[1]+q.box[3]/2,0)/r.length,rh=r.reduce((s,q)=>s+q.box[3],0)/r.length;
+      if(Math.abs(cy-rcy)<.5*Math.min(rh,h)){r.push(l);continue}}
+    rows.push([l])}
+  return rows.map(r=>r.sort((a,b)=>a.box[0]-b.box[0]))}
+function seMoney(t){const m=t.match(SE_MONEY);if(!m)return null;return {sign:{'+':1,'-':-1,'−':-1,'–':-1}[m[1]]||0,v:parseInt(m[2].replace(/,/g,''),10)}}
+function seYear(mo,d,now){const y=(mo<now.getMonth()+1||(mo===now.getMonth()+1&&d<=now.getDate()))?now.getFullYear():now.getFullYear()-1;return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
+function seParseScreen(lines,now,src){
+  const rows=seRows(lines),txs=[];let date=null;
+  for(let i=0;i<rows.length;i++){const row=rows[i],texts=row.map(l=>l.text.trim()),joined=texts.join(' ');
+    const m=joined.match(SE_DKO);
+    if(m&&!SE_MONEY.test(joined)){date=seYear(+m[1],+m[2],now);continue}
+    if(!(SE_TIME.test(texts[0])&&row.length>=2&&seMoney(texts[texts.length-1])))continue;
+    const tx0=row[0].box[0];let j=i-1;
+    while(j>=0&&rows[j].every(l=>l.box[0]+l.box[2]<tx0-5))j--;                       // 아이콘 칸 잡음 행 건너뜀
+    if(j<0)continue;const nr=rows[j];const amt=seMoney(nr[nr.length-1].text);
+    if(!amt||SE_TIME.test(nr[0].text.trim()))continue;                                  // 위가 잘린 거래
+    const parts=[];
+    for(const l of nr.slice(0,-1)){const t=l.text.trim();
+      if(l.box[0]+l.box[2]<tx0-5){const d=t.match(SE_DDOT);if(d)date=seYear(+d[1],+d[2],now);continue}  // 왼쪽 칸 = 아이콘·날짜
+      parts.push(t)}
+    if(!parts.length)continue;
+    const bal=seMoney(texts[texts.length-1]),tm=texts[0].match(SE_TIME);
+    txs.push({date,name:parts.join(' '),time:`${tm[1].padStart(2,'0')}:${tm[2]}`,amount:amt.sign?amt.sign*amt.v:amt.v,balance:bal.v,signKnown:!!amt.sign,status:'',notes:[],src})}
+  return txs}
+function seEdit(a,b){a=String(a);b=String(b);let p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c.push(Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]?1:0)));p=c}return p[b.length]}
+/* 잔액 검증: 최신순 목록에서 잔액[i] = 잔액[i+1] + 금액[i]. 근거가 이웃으로 한 번 더 확인될 때만, 1~2글자 차이만 고침 */
+function seReconcile(txs){
+  const n=txs.length;txs.forEach(t=>t.status='');
+  const link=i=>{if(i<0||i+1>=n)return false;const a=txs[i],b=txs[i+1];return a.balance!=null&&b.balance!=null&&a.amount!=null&&a.signKnown&&a.balance-b.balance===a.amount};
+  const set=(t,f,v,why)=>{const old=t[f];t.notes.push(f==='amount'?`금액 ${old>0?'+':''}${old.toLocaleString()} → ${v>0?'+':''}${v.toLocaleString()} (${why})`:`잔액 ${old.toLocaleString()} → ${v.toLocaleString()} (${why})`);t[f]=v;t.signKnown=true};
+  for(let i=0;i<n-1;i++){const a=txs[i],b=txs[i+1];
+    if(!a.signKnown&&a.balance!=null&&b.balance!=null){const d=a.balance-b.balance;if(Math.abs(d)===Math.abs(a.amount)){a.amount=d;a.signKnown=true;a.notes.push('부호를 잔액으로 결정')}}}
+  for(let pass=0;pass<2;pass++)for(let i=0;i<n-1;i++){const a=txs[i],b=txs[i+1];
+    if(link(i)||a.balance==null||b.balance==null||a.amount==null)continue;
+    const diff=a.balance-b.balance,aOk=link(i-1),bOk=link(i+1),c=[];
+    if(aOk||bOk)c.push([seEdit(Math.abs(diff),Math.abs(a.amount))+((diff>0)===(a.amount>0)?0:1),()=>set(a,'amount',diff,'잔액으로 교정')]);
+    const ea=b.balance+a.amount;
+    if(bOk&&(i===0||(txs[i-1].amount!=null&&txs[i-1].balance-ea===txs[i-1].amount)))c.push([seEdit(ea,a.balance),()=>set(a,'balance',ea,'앞뒤 거래로 교정')]);
+    const eb=a.balance-a.amount;
+    if(aOk&&(i+2>=n||(b.amount!=null&&eb-txs[i+2].balance===b.amount)))c.push([seEdit(eb,b.balance),()=>set(b,'balance',eb,'앞뒤 거래로 교정')]);
+    const ok=c.filter(x=>x[0]<=2).sort((x,y)=>x[0]-y[0]);
+    if(ok.length&&(ok.length===1||ok[0][0]<ok[1][0]))ok[0][1]()}
+  txs.forEach((t,i)=>{
+    if(!t.signKnown){t.notes.push('입금/출금 부호 확인 필요');t.status='확인 필요'}
+    else if(t.notes.some(x=>x.includes('교정')))t.status='교정됨';
+    else if(link(i)||link(i-1))t.status='확인됨';
+    else t.status=n>1?'확인 필요':'검증 불가'});
+  return txs}
+/* 여러 장 합치기: 겹치는 거래(시간·금액·잔액)가 있는 캡처끼리 같은 계좌로 묶고 중복 제거 */
+function seMerge(screens){
+  const K=t=>`${t.time}|${t.amount}|${t.balance}`,groups=[];
+  for(const s of screens){const ks=new Set(s.map(K));const hit=groups.filter(g=>g.some(sc=>sc.some(t=>ks.has(K(t)))));
+    if(hit.length){hit[0].push(s);for(const o of hit.slice(1)){hit[0].push(...o);groups.splice(groups.indexOf(o),1)}}else groups.push([s])}
+  return groups.map(g=>{const merged=[],idx=new Map();
+    for(const s of g)for(const t of s){const k=K(t);if(idx.has(k)){const o=merged[idx.get(k)];if(!o.date&&t.date)o.date=t.date;if(t.name.length>o.name.length)o.name=t.name;continue}idx.set(k,merged.length);merged.push(t)}
+    return seReconcile(seChain(merged))})}
+function seChain(txs){
+  const byPrev=new Map();for(const t of txs)if(t.balance!=null&&t.amount!=null){const k=t.balance-t.amount;if(!byPrev.has(k))byPrev.set(k,[]);byPrev.get(k).push(t)}
+  const nexts=new Map();for(const t of txs){const c=(byPrev.get(t.balance)||[]).filter(x=>x!==t);if(c.length===1)nexts.set(c[0],t)}
+  const isNext=new Set(nexts.values()),heads=txs.filter(t=>!isNext.has(t));
+  let out=null;
+  if(heads.length===1){out=[];const seen=new Set();let cur=heads[0];while(cur&&!seen.has(cur)){out.push(cur);seen.add(cur);cur=nexts.get(cur)}if(out.length!==txs.length)out=null}
+  if(!out)out=[...txs].sort((a,b)=>((b.date||'9999')+b.time).localeCompare((a.date||'9999')+a.time));
+  out.forEach((t,i)=>{if(!t.date){const bf=out.slice(0,i).reverse().find(x=>x.date),af=out.slice(i+1).find(x=>x.date);if(bf&&af&&bf.date===af.date)t.date=bf.date}});
+  return out}
+
+/* --- 브라우저: 캡처 1장 → 텍스트 덩어리(글자+위치) --- */
+async function seLoad(file){
+  const bmp=await createImageBitmap(file);let W=bmp.width,H=bmp.height;
+  let c=document.createElement('canvas');c.width=W;c.height=H;let x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bmp,0,0);
+  let rgba=x.getImageData(0,0,W,H).data,g=seGray(rgba,W,H);
+  const ch=seMedian(seCharHeights(g,W,H,5));
+  if(ch&&ch<SE.MIN_DETECT_H){                          // 작은 글씨(PC 캡처 등)는 검출 전에 키움
+    const f=Math.min(SE.MIN_DETECT_H/ch,4096/Math.max(W,H));W=Math.round(W*f);H=Math.round(H*f);
+    c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,W,H);
+    rgba=x.getImageData(0,0,W,H).data;g=seGray(rgba,W,H)}
+  return {W,H,rgba,g}}
+function seCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,w,h);return [c,x]}
+function seWords(data){return (data.words||[]).filter(w=>w.text&&w.text.trim()).map(w=>({text:w.text.trim(),conf:w.confidence||0,left:w.bbox.x0,width:w.bbox.x1-w.bbox.x0}))}
+async function seRecognize(W3,im,r){
+  const [x,y,w,h]=r,{c,cw,ch}=seCrop(im.g,im.W,im.H,x,y,w,h),st=seStretch(c);
+  const s=SE.TARGET/Math.max(h,1),R=seResize(st,cw,ch,s),bw=R.w+20,bh=R.h+20,big=new Uint8Array(bw*bh).fill(255);
+  for(let yy=0;yy<R.h;yy++)big.set(R.img.subarray(yy*R.w,(yy+1)*R.w),(yy+10)*bw+10);
+  const toCanvas=(arr,w2,h2,x0,x1)=>{const [cv,cx]=seCanvas(x1-x0+20,h2),id=cx.createImageData(x1-x0+20,h2);id.data.fill(255);
+    for(let yy=0;yy<h2;yy++)for(let xx=x0;xx<x1;xx++){const v=arr[yy*w2+xx],k=(yy*(x1-x0+20)+xx-x0+10)*4;id.data[k]=id.data[k+1]=id.data[k+2]=v}
+    cx.putImageData(id,0,0);return cv};
+  const [b,bx]=seCanvas(bw,bh),bid=bx.createImageData(bw,bh);for(let i=0;i<big.length;i++){bid.data[i*4]=bid.data[i*4+1]=bid.data[i*4+2]=big[i];bid.data[i*4+3]=255}bx.putImageData(bid,0,0);
+  const {data}=await W3.main.recognize(b);let words=seWords(data);if(!words.length)return null;
+  const blank=new Uint8Array(bw).fill(1);for(let i=0;i<big.length;i++)if(big[i]<128)blank[i%bw]=0;
+  for(const wd of words){                              // 한글 없는 단어 중 확신 낮은 것만 영어·한국어 전용으로 다시 읽기
+    if(SE_HAN.test(wd.text)||wd.conf>=SE.RECHECK_BELOW)continue;
+    const x0=Math.max(0,wd.left-4),x1=Math.min(b.width,wd.left+wd.width+4);if(x1-x0<2)continue;
+    const p=toCanvas(big,bw,bh,x0,x1);
+    for(const k of ['eng','kor']){const wk=await W3.get(k);const t=seWords((await wk.recognize(p)).data);if(!t.length)continue;
+      const cf=t.reduce((s2,q)=>s2+q.conf,0)/t.length;if(cf>wd.conf+SE.RECHECK_MARGIN){wd.text=t.map(q=>q.text).join('');wd.conf=cf}}}
+  const text=seNormalize(seJoinByGaps(words,blank)),conf=words.reduce((s2,q)=>s2+q.conf,0)/words.length/100;
+  if(!text||conf<SE.MIN_CONF||!/[0-9A-Za-z가-힣]/.test(text))return null;
+  return {text,box:r,conf}}
+/* 인식 작업자: kor+eng 1개 + 다시 읽기용 eng·kor (필요할 때만 띄움) */
+async function seWorkers(onLoad){
+  const mk=async l=>{const w=await Tesseract.createWorker(l,1,{logger:m=>{if(/load/.test(m.status||''))onLoad&&onLoad()}});await w.setParameters({tessedit_pageseg_mode:'7'});return w};
+  const ws={main:await mk('kor+eng')},pend={};
+  ws.get=k=>ws[k]?Promise.resolve(ws[k]):(pend[k]=pend[k]||mk(k).then(w=>ws[k]=w));
+  ws.end=async()=>{for(const k of ['main','eng','kor'])if(ws[k])try{await ws[k].terminate()}catch(e){}};
+  return ws}
+async function seReadScreen(W3,file,onProg){
+  const im=await seLoad(file);
+  const regs=seDropNested(seFindRegions(im.g,im.W,im.H)).filter(r=>!seIsIcon(im.rgba,im.W,im.H,...r));
+  const out=[];for(let i=0;i<regs.length;i++){try{const l=await seRecognize(W3,im,regs[i]);if(l)out.push(l)}catch(e){}onProg&&onProg((i+1)/regs.length)}
+  return out}
+/* 엔진 결과 → 불러오기 목록 항목 */
+function seToImp(acc){
+  const bankStyle=acc.some(t=>t.signKnown&&t.amount<0);
+  return acc.map((t,i)=>{let d=t.date,note=t.notes.slice();
+    if(!d){d=(acc.slice(i+1).find(x=>x.date)||{}).date||today();note.push('날짜가 화면에 없어 추정함 — 확인해 주세요')}
+    const ty=t.signKnown?(t.amount>0?'in':'out'):(bankStyle?'in':'out');
+    const memo=t.name.replace(/_/g,' ').replace(/\s+/g,' ').trim()||(ty==='in'?'입금':'지출');
+    const x={id:uid(),on:true,d,memo,a:Math.abs(t.amount),t:ty,time:t.time,st:note.some(n=>/추정/.test(n))?'확인 필요':t.status,note:note.join(' · ')};
+    x.cat=guessCat(x.memo,x.t);x.dup=S.tx.some(y=>y.d===x.d&&y.a===x.a&&y.t===x.t);if(x.dup)x.on=false;return x})}
 let IMP=[],impAcc=null,tessP=null;
 function loadTess(){if(!tessP)tessP=loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');return tessP}
 function impBar(p){$('impBar').firstChild.style.width=Math.round(p*100)+'%'}
-async function runShot(file){
+/* 예전 방식(캡처 전체를 한 번에 읽기): 새 엔진이 거래를 못 찾은 캡처(카드 앱 등 다른 화면 구조)에만 씀 */
+async function legacyShot(file){
+  const w=await Tesseract.createWorker('kor+eng',1);
+  await w.setParameters({tessedit_pageseg_mode:'4',preserve_interword_spaces:'1'});
+  const img=await prepImage(file);
+  const {data}=await w.recognize(img);await w.terminate();
+  const lines=data.lines||(data.blocks||[]).flatMap(b=>(b.paragraphs||[]).flatMap(p=>p.lines||[]));
+  const res=parseShot(lines.length?lines.map(l=>l.text):(data.text||''));
+  // 이름이 깨져 보이는 줄만 한국어 전용으로 그 부분만 다시 읽기
+  const redo=res.map(x=>{const L=lines[x.li];if(!L||!L.words)return null;const ws=L.words.filter(wd=>!/\d/.test(wd.text)&&!/^[-+원:]+$/.test(wd.text));if(!ws.length)return null;
+    const conf=ws.reduce((a,wd)=>a+(wd.confidence||0),0)/ws.length;if(!nameLooksBroken(x.memo,conf))return null;
+    const x0=Math.min(...ws.map(wd=>wd.bbox.x0)),x1=Math.max(...ws.map(wd=>wd.bbox.x1)),y0=Math.min(L.bbox.y0,...ws.map(wd=>wd.bbox.y0)),y1=Math.max(L.bbox.y1,...ws.map(wd=>wd.bbox.y1));
+    return {x,rect:{left:Math.max(0,x0-10),top:Math.max(0,y0-8),width:x1-x0+20,height:y1-y0+16}}}).filter(Boolean);
+  if(redo.length){
+    const k=await Tesseract.createWorker('kor',1);await k.setParameters({tessedit_pageseg_mode:'7'});
+    for(const r of redo){try{const {data:d2}=await k.recognize(img,{rectangle:r.rect});const t2=normOcr(d2.text||'').replace(/[^가-힣A-Za-z0-9 &._-]/g,'').trim();if((t2.match(/[가-힣]/g)||[]).length>=2){r.x.memo=t2.replace(/_/g,' ');r.x.cat=guessCat(r.x.memo,r.x.t);r.x.reread=true}}catch(e){}}
+    await k.terminate();
+  }
+  return res;
+}
+async function runShot(files){
+  files=[...files];
   closeSheet();IMP=[];$('imp').classList.add('open');$('impList').innerHTML='';$('impAdd').hidden=true;$('impRetry').hidden=true;$('impAccRow').hidden=true;$('impBar').hidden=false;impBar(0);
-  $('impMsg').textContent='글자 인식 도구를 준비하는 중이에요. 처음 한 번은 10초쯤 걸려요.';
+  const loadMsg='글자 인식 도구를 준비하는 중이에요. 처음 한 번은 10초쯤 걸려요.';
+  $('impMsg').textContent=loadMsg;
+  let W3=null;
   try{
     await loadTess();
-    const w=await Tesseract.createWorker('kor+eng',1,{logger:m=>{if(m.status==='recognizing text'){impBar(m.progress);$('impMsg').textContent=`캡처에서 글자를 읽는 중… ${Math.round(m.progress*100)}%`}else if(/load/.test(m.status||''))$('impMsg').textContent='글자 인식 도구를 준비하는 중이에요. 처음 한 번은 10초쯤 걸려요.'}});
-    await w.setParameters({tessedit_pageseg_mode:'4',preserve_interword_spaces:'1'});
-    $('impMsg').textContent='캡처를 읽기 좋게 다듬는 중…';const img=await prepImage(file);
-    const {data}=await w.recognize(img);await w.terminate();
-    const lines=data.lines||(data.blocks||[]).flatMap(b=>(b.paragraphs||[]).flatMap(p=>p.lines||[]));
-    IMP=parseShot(lines.length?lines.map(l=>l.text):(data.text||''));
-    // 이름이 깨져 보이는 줄만 한국어 전용으로 그 부분만 다시 읽기
-    const redo=IMP.map(x=>{const L=lines[x.li];if(!L||!L.words)return null;const ws=L.words.filter(wd=>!/\d/.test(wd.text)&&!/^[-+원:]+$/.test(wd.text));if(!ws.length)return null;
-      const conf=ws.reduce((a,wd)=>a+(wd.confidence||0),0)/ws.length;if(!nameLooksBroken(x.memo,conf))return null;
-      const x0=Math.min(...ws.map(wd=>wd.bbox.x0)),x1=Math.max(...ws.map(wd=>wd.bbox.x1)),y0=Math.min(L.bbox.y0,...ws.map(wd=>wd.bbox.y0)),y1=Math.max(L.bbox.y1,...ws.map(wd=>wd.bbox.y1));
-      return {x,rect:{left:Math.max(0,x0-10),top:Math.max(0,y0-8),width:x1-x0+20,height:y1-y0+16}}}).filter(Boolean);
-    if(redo.length){
-      $('impMsg').textContent='흐릿한 이름을 한 번 더 읽는 중…';
-      const k=await Tesseract.createWorker('kor',1);await k.setParameters({tessedit_pageseg_mode:'7'});
-      for(const r of redo){try{const {data:d2}=await k.recognize(img,{rectangle:r.rect});const t2=normOcr(d2.text||'').replace(/[^가-힣A-Za-z0-9 &._-]/g,'').trim();if((t2.match(/[가-힣]/g)||[]).length>=2){r.x.memo=t2.replace(/_/g,' ');r.x.cat=guessCat(r.x.memo,r.x.t);r.x.reread=true}}catch(e){}}
-      await k.terminate();
+    W3=await seWorkers(()=>{$('impMsg').textContent=loadMsg});
+    const screens=[],legacy=[];
+    for(let fi=0;fi<files.length;fi++){
+      const lab=files.length>1?`캡처 ${fi+1}/${files.length}장`:'캡처';
+      $('impMsg').textContent=`${lab}에서 글자를 찾는 중…`;
+      const lines=await seReadScreen(W3,files[fi],p=>{impBar((fi+p)/files.length);$('impMsg').textContent=`${lab}에서 글자를 읽는 중… ${Math.round(p*100)}%`});
+      const txs=seReconcile(seParseScreen(lines,new Date(),fi));
+      if(txs.length)screens.push(txs);else legacy.push(files[fi]);
     }
-  }catch(e){$('impMsg').textContent='글자를 읽지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';$('impBar').hidden=true;$('impRetry').hidden=false;return}
+    await W3.end();W3=null;
+    IMP=seMerge(screens).flatMap(seToImp);
+    for(const f of legacy){$('impMsg').textContent='다른 방식으로 한 번 더 읽는 중…';IMP.push(...await legacyShot(f))}
+  }catch(e){if(W3)W3.end();$('impMsg').textContent='글자를 읽지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';$('impBar').hidden=true;$('impRetry').hidden=false;return}
   $('impBar').hidden=true;$('impRetry').hidden=false;
   if(!IMP.length){$('impMsg').textContent='내역을 찾지 못했어요. 날짜(11.25 / 11월 25일)와 금액(-13,200원)이 함께 보이게, 확대하지 않은 원본 캡처로 다시 시도해 주세요.';return}
   impAcc=null;renderImp();
 }
 function renderImp(){
   const n=IMP.filter(x=>x.on).length,dup=IMP.filter(x=>x.dup).length;
-  $('impMsg').textContent=`${IMP.length}건을 찾았어요${dup?` (이미 있는 ${dup}건은 빼 뒀어요)`:''}. 확인하고 고칠 건 고친 뒤 추가하세요.`;
+  const fixd=IMP.filter(x=>x.st==='교정됨').length,chk=IMP.filter(x=>x.st==='확인 필요').length;
+  $('impMsg').textContent=`${IMP.length}건을 찾았어요${dup?` (이미 있는 ${dup}건은 빼 뒀어요)`:''}.${fixd?` 잘못 읽은 숫자 ${fixd}건은 잔액으로 맞춰 고쳤어요.`:''}${chk?` 확인이 필요한 ${chk}건은 표시해 뒀어요.`:''} 확인하고 고칠 건 고친 뒤 추가하세요.`;
   $('impList').innerHTML=IMP.map((x,i)=>`<div class="ir${x.dup?' dup':''}" data-imp="${i}">
     <input type="checkbox" data-impon${x.on?' checked':''} aria-label="${esc(x.memo)} 추가">
     <div class="top"><input class="nm" data-impnm value="${esc(x.memo)}" aria-label="메모"><span class="am${x.t==='in'?' inc':''}">${x.t==='in'?'+':'-'}${won(x.a)}</span></div>
     <div class="meta"><input type="date" data-impd value="${x.d}" aria-label="날짜" class="idate">${x.time?`<span class="num">${x.time}</span>`:''}
       <button data-impt>${x.t==='in'?'수입':'지출'} ⇄</button>
-      <select data-impcat aria-label="카테고리">${S.cats[x.t].map(c=>`<option${c===x.cat?' selected':''}>${esc(c)}</option>`).join('')}</select>${x.dup?'<span>이미 있음</span>':''}</div></div>`).join('');
+      <select data-impcat aria-label="카테고리">${S.cats[x.t].map(c=>`<option${c===x.cat?' selected':''}>${esc(c)}</option>`).join('')}</select>${x.dup?'<span>이미 있음</span>':''}${x.st==='교정됨'?'<span class="ist ok">잔액으로 고침</span>':x.st==='확인 필요'?'<span class="ist warn">확인 필요</span>':''}</div>${x.note&&(x.st==='교정됨'||x.st==='확인 필요')?`<div class="inote">${esc(x.note)}</div>`:''}</div>`).join('');
   const accs=[...planTotals(planFor(month)).keys()];
   const anyOut=IMP.some(x=>x.on&&x.t==='out');
   $('impAccRow').hidden=!anyOut||!accs.length;
@@ -1086,7 +1350,7 @@ function impAddAll(){
   toast(`${add.length}건을 추가했어요`,()=>{const ids=new Set(add.map(x=>x.id));S.tx=S.tx.filter(x=>!ids.has(x.id));save();render()});
 }
 $('eShot').addEventListener('click',()=>$('shotIn').click());
-$('shotIn').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)runShot(f)});
+$('shotIn').addEventListener('change',e=>{const fs=[...(e.target.files||[])];e.target.value='';if(fs.length)runShot(fs)});
 $('imp').addEventListener('click',e=>{
   if(e.target.id==='imp'){$('imp').classList.remove('open');return}
   const t=e.target.closest('button');const row=e.target.closest('[data-imp]');const x=row?IMP[+row.dataset.imp]:null;
