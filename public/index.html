@@ -1611,7 +1611,9 @@ function fbPush(){
   },800);
 }
 function applyRemote(d){
-  try{const n=JSON.parse(d.json);if(!n.plans||!n.plans.length)return;applyingRemote=true;S=migrate(n);S.updatedAt=d.at;try{localStorage.setItem('wolgeup',JSON.stringify(S))}catch(e){}render();applyingRemote=false;hdr('동기화됨')}catch(e){applyingRemote=false}
+  try{const n=JSON.parse(d.json);if(!n.plans||!n.plans.length)return;applyingRemote=true;
+    // 지금 기간을 보고 있었다면, 계정 데이터의 기준일로 '지금 기간'을 다시 계산 (기기 기본값 1일로 잡힌 기간이 남지 않게)
+    const wasCur=month===periodOf(today());S=migrate(n);if(wasCur)month=periodOf(today());S.updatedAt=d.at;try{localStorage.setItem('wolgeup',JSON.stringify(S))}catch(e){}render();applyingRemote=false;hdr('동기화됨')}catch(e){applyingRemote=false}
 }
 const localHasData=()=>S.tx.length>0||S.plans.some(p=>p.gross||p.net||p.items.some(i=>i.a));
 const busy=()=>!!E||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
