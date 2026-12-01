@@ -624,7 +624,14 @@ const needAcc=(t,cat,acc)=>!!acc&&(t!=='out'||acc!==accOf(cat));
 // 이체(배분 입금) 자동 판별: 이번 기간 플랜의 계좌 배분 금액과 같은 입금이거나, 이체로 기억한 이름이면 이체
 const normNm=x=>(x||'').replace(/\s+/g,'').toLowerCase();
 // used: 이번 불러오기에서 이미 배분 이체로 쓴 '계좌|기간' (내 배분은 계좌마다 기간에 한 번뿐)
-const nameIn=(nm,list)=>!!nm&&(list||[]).some(n=>n&&nm.includes(normNm(n)));
+// 은행 앱이 '김*지', '김○지'처럼 가린 글자는 아무 글자와 같다고 본다
+const MASK=/[*＊○●◯xX·∙•]/;
+function nameHit(nm,n){n=normNm(n);if(!n||!nm)return false;if(nm.includes(n))return true;
+  for(let i=0;i+n.length<=nm.length;i++){let ok=true,real=0;for(let j=0;j<n.length;j++){const c=nm[i+j];if(MASK.test(c))continue;if(c!==n[j]){ok=false;break}real++}if(ok&&real>=Math.min(2,n.length))return true}
+  return false}
+const nameIn=(nm,list)=>!!nm&&(list||[]).some(n=>nameHit(nm,n));
+// '수입으로 볼 이름'에 있는 사람의 입금이 이체로 남아 있으면 수입으로 되돌린다 (계좌는 그대로)
+function partnerFix(names){let n=0;for(const x of S.tx)if(x.t==='tr'&&nameIn(normNm(x.memo),names||S.inNames)&&!nameIn(normNm(x.memo),S.trNames)){x.t='in';x.cat=S.cats.in.includes('기타 수입')?'기타 수입':(S.cats.in[0]||'수입');n++}return n}
 function trGuess(x,used){
   if(x.t!=='in')return null;
   const nm=normNm(x.memo);
@@ -1531,7 +1538,10 @@ document.addEventListener('click',e=>{
   if(t.dataset.budmv!==undefined){const vis=budVis(),i=vis.indexOf(t.dataset.budmv),j=i+(+t.dataset.d);if(i>=0&&j>=0&&j<vis.length){[vis[i],vis[j]]=[vis[j],vis[i]];setBudOrder(vis)}return}
   if(t.dataset.trdel!==undefined){S.trNames.splice(+t.dataset.trdel,1);save();renderSet();return}
   if(t.dataset.indel!==undefined){S.inNames.splice(+t.dataset.indel,1);save();renderSet();return}
-  if(t.id==='inNameAdd'){const v=$('inNameIn').value.trim();if(v&&!S.inNames.includes(v)){S.inNames.push(v);save()}$('inNameIn').value='';renderSet();return}
+  if(t.id==='inNameAdd'){const v=$('inNameIn').value.trim();if(v&&!S.inNames.includes(v)){S.inNames.push(v);
+      // 이미 이체로 기록된 이 사람 입금도 수입으로 바꾼다 (계좌는 그대로)
+      const n=partnerFix([v]);save();if(n){render();toast(`이체로 기록돼 있던 ${n}건을 수입으로 바꿨어요`)}}
+    $('inNameIn').value='';renderSet();return}
   if(t.id==='trNameAdd'){const v=$('trNameIn').value.trim();if(v&&!S.trNames.includes(v)){S.trNames.push(v);save()}$('trNameIn').value='';renderSet();return}
   if(t.id==='accFOff'){listAll=!listAll;syncSlide(true);return}
   if(t.dataset.dot!==undefined){goSlide(+t.dataset.dot);return}
@@ -1631,6 +1641,7 @@ async function onUser(u){
     fbUnsub=doc.onSnapshot(sn=>{if(!sn.exists||sn.metadata.hasPendingWrites)return;const r=sn.data();if((r.at||0)>(S.updatedAt||0)){if(busy())fbPending=r;else applyRemote(r)}});
     hdr('동기화됨');syncMsg(`${u.email||'로그인됨'} 계정과 동기화 중이에요`);
   }catch(e){syncMsg('계정 데이터를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.')}
+  if(partnerFix()){save();render();toast('함께 넣는 사람 입금을 수입으로 바로잡았어요')}
   hideSplash();
   renderSync();renderPush();pushRefresh();
 }
@@ -1736,6 +1747,7 @@ document.addEventListener('click',e=>{
 });
 
 if(runFixed())save();
+if(partnerFix()){save();setTimeout(()=>toast('함께 넣는 사람 입금을 수입으로 바로잡았어요'),1900)}
 render();
 // 스플래시: 최소 0.8초 보여 주고, 계정 데이터를 받거나 1.8초가 지나면 닫는다
 const splT0=Date.now();let splOff=false;
