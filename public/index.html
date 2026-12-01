@@ -1638,7 +1638,7 @@ setInterval(()=>{if(fbPending&&!busy()){const r=fbPending;fbPending=null;if((r.a
 /* ---------- 푸시 알림 (Firebase Cloud Messaging) ----------
    이 기기의 알림 토큰과 설정은 S.push 에 저장되어 계정과 같이 동기화된다.
    GitHub Actions(.github/workflows/push-notify.yml)가 하루 몇 번 S.push.snap 을 읽고 알림을 보낸다. */
-const FCM_VAPID='';
+const FCM_VAPID='BNbPyh9KXtP8PZMRlhdtPLFvBCbCPlWkDIalYsg8cDKW7AY5ocATYXd-T1hxvvQSx3abLcmS_3WEMEJBc5p2a0E';
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent);
 const devName=()=>/iPhone/.test(navigator.userAgent)?'아이폰':/iPad/.test(navigator.userAgent)?'아이패드':/Android/.test(navigator.userAgent)?'안드로이드':'PC';
