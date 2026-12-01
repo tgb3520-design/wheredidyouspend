@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="어따썼니">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=7">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-512.png?v=7">
 <title>어따썼니</title>
 <meta name="theme-color" content="#F3F6FD">
@@ -28,7 +29,7 @@
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 #splash{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,var(--g1),var(--g2));transition:opacity .35s ease,visibility .35s}
-#splash img{width:112px;height:112px;border-radius:26px;box-shadow:0 18px 40px rgba(47,79,184,.28);animation:pop .55s cubic-bezier(.2,.9,.3,1.25) both}
+#splash img{margin-top:calc(-2 * var(--splY,0px));width:112px;height:112px;border-radius:26px;box-shadow:0 18px 40px rgba(47,79,184,.28);animation:pop .55s cubic-bezier(.2,.9,.3,1.25) both}
 #splash.out{opacity:0;visibility:hidden}#splash.out img{transform:scale(1.06);transition:transform .35s}
 @keyframes pop{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#splash img{animation:none}}
@@ -247,7 +248,7 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icon-512.png" alt="" width="112" height="112"></div>
+<div id="splash" aria-hidden="true"><script>try{if(matchMedia("(display-mode: standalone)").matches||navigator.standalone){var o=Math.max(0,screen.height-innerHeight);document.getElementById("splash").style.setProperty("--splY",(o/2)+"px")}}catch(e){}</script><img src="icon-512.png" alt="" width="112" height="112"></div>
 <div class="wrap">
   <header><span class="brand">어따썼니</span><span class="sync" id="sync"></span></header>
   <h1 id="ttl" hidden>가계부</h1>
@@ -351,6 +352,18 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
 
   <!-- 설정 -->
   <div class="view" id="v-set">
+    <section id="pushSec">
+      <h2>알림</h2>
+      <p class="note" id="pushState" style="margin-top:0"></p>
+      <button id="pushOn" class="red" style="width:100%" hidden>이 기기에서 알림 받기</button>
+      <div id="pushPrefs" hidden>
+        <label class="chk"><input type="checkbox" data-pp="remind"> 기록 리마인더 <span class="note" style="margin:0 0 0 auto">매일 밤 9시, 그날 기록이 없을 때</span></label>
+        <label class="chk"><input type="checkbox" data-pp="budget"> 예산 경고 <span class="note" style="margin:0 0 0 auto">남은 돈 20% 이하 · 초과 · 주간 계획 초과</span></label>
+        <label class="chk"><input type="checkbox" data-pp="weekly"> 주간 요약 <span class="note" style="margin:0 0 0 auto">일요일 밤 9시</span></label>
+        <div class="tools" style="margin-top:10px"><button id="pushOff" class="ghost">이 기기 알림 끄기</button></div>
+        <p class="note" style="margin:8px 0 0">알림은 정해진 시간보다 10~30분 늦게 올 수 있어요.</p>
+      </div>
+    </section>
     <section id="syncSec">
       <h2>PC·폰 동기화</h2>
       <p class="note" id="syncState" style="margin-top:0"></p>
@@ -628,6 +641,7 @@ try{const v=localStorage.getItem('wolgeup-view');if(v&&$('v-'+v))view=v}catch(e)
 let ref=null,saveT=null;
 function save(){
   if(!applyingRemote)S.updatedAt=Date.now();
+  if(S.push&&!applyingRemote)try{S.push.snap=pushSnap()}catch(e){}
   try{localStorage.setItem('wolgeup',JSON.stringify(S))}catch(e){}
   fbPush();
   if(!ref)return;
@@ -875,7 +889,7 @@ function renderStat(){
 
 /* ---------- 설정 ---------- */
 function renderSet(){
-  renderSync();
+  renderSync();renderPush();
   $('payday').value=payday()+'일';
   const accNames=[...new Set([...planTotals(planFor(month)).keys(),...Object.values(S.catAcc)])];
   const accSel=c=>`<select data-catacc="${esc(c)}" aria-label="${esc(c)} 계좌"><option value="">같은 이름 계좌</option>${accNames.filter(n=>n!==c).map(n=>`<option${S.catAcc[c]===n?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
@@ -1605,7 +1619,7 @@ function renderSync(){
 async function onUser(u){
   if(fbUnsub){fbUnsub();fbUnsub=null}
   fbUser=u;fbChoice=null;
-  if(!u){hdr('');renderSync();hideSplash();return}
+  if(!u){hdr('');renderSync();renderPush();hideSplash();return}
   const doc=fb.db.collection('users').doc(u.uid);
   try{
     const snap=await doc.get();const d=snap.exists?snap.data():null;
@@ -1618,9 +1632,68 @@ async function onUser(u){
     hdr('동기화됨');syncMsg(`${u.email||'로그인됨'} 계정과 동기화 중이에요`);
   }catch(e){syncMsg('계정 데이터를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.')}
   hideSplash();
-  renderSync();
+  renderSync();renderPush();pushRefresh();
 }
 setInterval(()=>{if(fbPending&&!busy()){const r=fbPending;fbPending=null;if((r.at||0)>(S.updatedAt||0))applyRemote(r)}},1500);
+/* ---------- 푸시 알림 (Firebase Cloud Messaging) ----------
+   이 기기의 알림 토큰과 설정은 S.push 에 저장되어 계정과 같이 동기화된다.
+   GitHub Actions(.github/workflows/push-notify.yml)가 하루 몇 번 S.push.snap 을 읽고 알림을 보낸다. */
+const FCM_VAPID='';
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent);
+const devName=()=>/iPhone/.test(navigator.userAgent)?'아이폰':/iPad/.test(navigator.userAgent)?'아이패드':/Android/.test(navigator.userAgent)?'안드로이드':'PC';
+let myToken='';try{myToken=localStorage.getItem('wolgeup-push')||''}catch(e){}
+function pushSnap(){
+  const td=today(),m=periodOf(td),pt=planTotals(planFor(m)),tx=monthTx(m);
+  const by=new Map(),inn=new Map();
+  for(const t of tx){const a=accTx(t);if(!a)continue;if(t.t==='out')by.set(a,(by.get(a)||0)+t.a);else if(t.t==='in')inn.set(a,(inn.get(a)||0)+t.a)}
+  const acc=S.bud.filter(n=>pt.has(n)).map(n=>({n,b:pt.get(n)+(inn.get(n)||0),u:by.get(n)||0}));
+  const ps=pStart(m),pe=pEnd(m),dow=(dOf(td).getDay()+6)%7;let ws=addD(td,-dow),we=addD(ws,6);if(ws<ps)ws=ps;if(we>pe)we=pe;
+  const wd=Math.round((dOf(we)-dOf(ws))/864e5)+1,main=acc[0];
+  const wOut=tx.filter(t=>t.t==='out'&&t.d>=ws&&t.d<=we);
+  let lr='';for(const t of S.tx)if(!t.fx&&t.at){const d=new Date(t.at),k=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());if(k>lr)lr=k}
+  return {day:td,period:m,ps,pe,ws,we,acc,lastRec:lr,weekOut:wOut.reduce((s,t)=>s+t.a,0),
+    main:main?{n:main.n,plan:Math.round(main.b/pSpan(m)*wd),used:wOut.filter(t=>accTx(t)===main.n).reduce((s,t)=>s+t.a,0)}:null}}
+function renderPush(){
+  if(!$('pushSec'))return;
+  const P=S.push,mine=!!(myToken&&P&&P.tokens&&P.tokens.some(t=>t.t===myToken));
+  let msg='';
+  if(!pushOK())msg=isIOS()?'이 아이폰에서는 알림을 쓸 수 없어요. iOS 16.4 이상에서, 홈 화면에 추가한 앱으로 열어야 해요.':'이 브라우저는 알림을 지원하지 않아요.';
+  else if(isIOS()&&!standalone())msg='아이폰에서는 홈 화면에 추가한 앱으로 열었을 때만 알림을 켤 수 있어요.';
+  else if(!fbUser)msg='알림은 계정 데이터를 보고 보내요. 아래 PC·폰 동기화에서 먼저 로그인해 주세요.';
+  else if(!FCM_VAPID)msg='알림 기능을 준비하고 있어요. 곧 켤 수 있어요.';
+  else if(Notification.permission==='denied')msg='알림이 꺼져 있어요. 아이폰 설정 → 알림 → 어따썼니에서 허용해 주세요.';
+  else if(mine)msg=`이 기기(${devName()})에서 알림을 받고 있어요.`;
+  else msg='알림을 켜면 아래 항목을 받아요.';
+  $('pushState').textContent=msg;
+  const can=pushOK()&&!(isIOS()&&!standalone())&&fbUser&&FCM_VAPID&&Notification.permission!=='denied';
+  $('pushOn').hidden=!can||mine;$('pushPrefs').hidden=!mine;
+  if(mine){const pr=P.prefs||{};document.querySelectorAll('[data-pp]').forEach(c=>c.checked=pr[c.dataset.pp]!==false)}
+}
+async function pushToken(){
+  const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  if(!firebase.messaging){await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-messaging-compat.js`)}
+  return firebase.messaging().getToken({vapidKey:FCM_VAPID,serviceWorkerRegistration:reg});
+}
+function keepToken(tk){
+  S.push=S.push||{prefs:{remind:true,budget:true,weekly:true},tokens:[]};S.push.tokens=S.push.tokens||[];
+  if(myToken&&myToken!==tk)S.push.tokens=S.push.tokens.filter(t=>t.t!==myToken);
+  const o=S.push.tokens.find(t=>t.t===tk);if(o)o.at=Date.now();else S.push.tokens.push({t:tk,dev:devName(),at:Date.now()});
+  myToken=tk;try{localStorage.setItem('wolgeup-push',tk)}catch(e){}
+}
+async function pushEnable(){
+  try{
+    const p=await Notification.requestPermission();if(p!=='granted'){renderPush();toast('알림이 허용되지 않았어요');return}
+    $('pushState').textContent='알림을 연결하는 중…';
+    const tk=await pushToken();if(!tk)throw new Error('no token');
+    keepToken(tk);save();renderPush();toast('이 기기에서 알림을 받아요');
+  }catch(e){$('pushState').textContent='알림을 켜지 못했어요. 잠시 뒤 다시 시도해 주세요. ('+(e.code||e.message||'')+')'}
+}
+function pushDisable(){if(S.push&&S.push.tokens)S.push.tokens=S.push.tokens.filter(t=>t.t!==myToken);myToken='';try{localStorage.removeItem('wolgeup-push')}catch(e){}save();renderPush();toast('이 기기 알림을 껐어요')}
+// 앱을 열 때마다 토큰을 새로 확인 (바뀌었으면 교체)
+async function pushRefresh(){try{if(!fbUser||!FCM_VAPID||!pushOK()||Notification.permission!=='granted'||!myToken)return;const tk=await pushToken();if(tk&&(tk!==myToken||!(S.push&&S.push.tokens||[]).some(t=>t.t===tk))){keepToken(tk);save()}}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pushOn')pushEnable();else if(b.id==='pushOff')pushDisable()});
+document.addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.pp&&S.push){S.push.prefs=S.push.prefs||{};S.push.prefs[c.dataset.pp]=c.checked;save()}});
 async function fbInit(){
   if(!FB_CONFIG){renderSync();hideSplash();return}
   try{
