@@ -223,6 +223,10 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
 .save.done{background:var(--ok);border-color:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center}
 .save .ck path{stroke-dasharray:24;stroke-dashoffset:24;animation:ck .32s ease-out forwards}
 @keyframes ck{to{stroke-dashoffset:0}}
+.tx .a.tr{color:var(--mut);font-weight:600}.tx:has(.a.tr) .m{color:var(--sub)}
+.trnames{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.trn{min-height:36px;border-radius:999px;padding:0 12px;font-size:14px}.trn span{color:var(--mut);margin-left:2px}
+.trok{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--sub)}.trok svg{width:14px;height:14px}
+.ir .trtag{font-size:12px;color:var(--acc);font-weight:700}
 .tx.flash{animation:flash 1.4s ease-out}
 @keyframes flash{0%,30%{background:color-mix(in srgb,var(--acc) 16%,transparent)}100%{background:transparent}}
 .favs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
@@ -398,6 +402,12 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
       <div id="pacePickSet"></div>
     </section>
     <section>
+      <h2>이체로 볼 이름 <small>캡처로 불러올 때 계산에서 빼요</small></h2>
+      <p class="note" style="margin-top:0">플랜에서 배분한 금액과 같은 입금은 자동으로 이체가 돼요. 그 밖에 내 이름, 내 다른 계좌 별칭처럼 늘 이체인 이름을 넣어 두세요.</p>
+      <div class="trnames" id="trNames"></div>
+      <div class="newcat"><input id="trNameIn" placeholder="예: 홍길동, 오픈뱅킹" aria-label="이체로 볼 이름"><button id="trNameAdd" class="red">추가</button></div>
+    </section>
+    <section>
       <h2>고정비 · 고정수입 <small>매달 그날 자동 기록</small></h2>
       <div id="fixList"></div><button class="add" id="addFix">+ 고정 항목 추가</button>
     </section>
@@ -429,7 +439,7 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
   <div class="in">
     <div class="grab"></div>
     <div class="shead">
-      <div class="seg"><button id="eOut">지출</button><button id="eIn">수입</button></div>
+      <div class="seg"><button id="eOut">지출</button><button id="eIn">수입</button><button id="eTr">이체</button></div>
       <span id="eTitle" class="sync"></span>
       <button class="x" id="eCancel" aria-label="닫기"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
@@ -439,7 +449,8 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
     <label class="amtL"><span id="eAmtLab">얼마 썼어요?</span><span class="amtW"><input id="eAmt" class="amtBig" inputmode="numeric" placeholder="0" aria-label="금액"><b>원</b></span></label>
     <div class="quick" id="eQuick"><button data-q="1000">+1천</button><button data-q="5000">+5천</button><button data-q="10000">+1만</button><button data-q="50000">+5만</button><button data-q="0" class="ghost">지움</button></div>
     <div class="chips" id="eCats"></div>
-    <p class="note" style="margin:-6px 2px 0;font-size:12px">카테고리를 꾹 누르면 지울 수 있어요</p>
+    <p class="note" id="eCatHint" style="margin:-6px 2px 0;font-size:12px">카테고리를 꾹 누르면 지울 수 있어요</p>
+    <p class="note" id="eTrNote" hidden style="margin:-4px 2px 0">계좌 사이에 옮긴 돈이에요. 내역엔 남지만 지출·수입과 남은 돈 계산에서는 빠져요.</p>
     <div class="cdel" id="eCatDel" hidden><span id="eCatDelMsg"></span><button id="eCatDelNo">취소</button><button id="eCatDelOk" class="warnb">삭제</button></div>
     <div class="newcat" id="eNewCat" hidden><input id="eNewCatIn" placeholder="새 카테고리 이름" aria-label="새 카테고리 이름"><button id="eNewCatOk" class="red">추가</button></div>
     <div class="accrow" id="eAccRow"><span>계좌</span><div class="accs" id="eAccs"></div></div>
@@ -494,8 +505,9 @@ const ICONS={
  heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
  home:'<path d="M3 11l9-7 9 7M5 10v10h14V10"/>',
  pill:'<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)"/><path d="M9.5 8.5l5 7"/>',
+ swap:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',
  dots:'<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>'};
-const ICMAP=[[/식|밥|점심|저녁|배달|음식/,'food','#FFEBDD','#C2571A'],[/카페|커피|디저트/,'cafe','#E3EAFE','#2F4FB8'],[/교통|버스|지하철|택시|주유|차/,'bus','#E0F2EF','#2B7F78'],
+const ICMAP=[[/^이체$/,'swap','#EEF0F5','#5B6B8C'],[/식|밥|점심|저녁|배달|음식/,'food','#FFEBDD','#C2571A'],[/카페|커피|디저트/,'cafe','#E3EAFE','#2F4FB8'],[/교통|버스|지하철|택시|주유|차/,'bus','#E0F2EF','#2B7F78'],
  [/데이트|선물|경조/,'gift','#FCE7F1','#B23A75'],[/고정|공과|관리비|보험|세금/,'bill','#EEF0F5','#5B6B8C'],[/쇼핑|생필|마트|의류|옷/,'cart','#F0EAFE','#6A4FD0'],
  [/통신|폰|구독/,'phone','#E3EAFE','#2F4FB8'],[/의료|병원|약/,'pill','#E0F2EF','#2B7F78'],[/월세|주거|전세|이자/,'home','#EEF0F5','#5B6B8C'],[/취미|문화|여가|운동/,'heart','#FCE7F1','#B23A75'],
  [/월급|급여|용돈|수입|부업/,'coin','#E3F4EC','#1E6B4A'],[/생활|저축|투자|비상|통장|계좌/,'wallet','#E3EAFE','#2F4FB8'],[/기타/,'dots','#EEF0F5','#5B6B8C']];
@@ -570,6 +582,7 @@ function migrate(s){
   if(!s.fixed)s.fixed=[];
   if(!s.fav)s.fav=[];
   if(!s.mp)s.mp={};
+  if(!s.trNames)s.trNames=[];
   if(!s.act)s.act=s.cur;
   if(!s.fd)s.fd={};
   if(!s.payday)s.payday=1;
@@ -583,9 +596,16 @@ migrate(S);
 const P=()=>S.plans.find(p=>p.id===S.cur)||S.plans[0];
 let view='book',month=periodOf(today()),budOpen=false,accF='',slideI=0,listAll=false,bookCtx=null,fixOpen=false,txQ='',payOpen=null;
 const accOf=c=>(S.catAcc&&S.catAcc[c])||c;
-const accTx=t=>t.t==='in'?(t.acc||''):(t.acc||accOf(t.cat));
+const accTx=t=>t.t==='out'?(t.acc||accOf(t.cat)):(t.acc||'');
 // 이 내역에 계좌를 따로 적어 둬야 하나 (지출은 카테고리 기본 계좌와 다를 때만, 수입은 고르면 항상)
-const needAcc=(t,cat,acc)=>!!acc&&(t==='in'||acc!==accOf(cat));
+const needAcc=(t,cat,acc)=>!!acc&&(t!=='out'||acc!==accOf(cat));
+// 이체(배분 입금) 자동 판별: 이번 기간 플랜의 계좌 배분 금액과 같은 입금이거나, 이체로 기억한 이름이면 이체
+const normNm=x=>(x||'').replace(/\s+/g,'').toLowerCase();
+function trGuess(x){
+  if(x.t!=='in')return null;
+  const nm=normNm(x.memo);if(nm&&(S.trNames||[]).some(n=>n&&nm.includes(normNm(n))))return {acc:'',why:'name'};
+  for(const m of [periodOf(x.d),addM(periodOf(x.d),-1)]){const pt=planTotals(planFor(m));for(const [acc,amt] of pt)if(amt&&amt===x.a)return {acc,why:'plan'}}
+  return null}
 try{const v=localStorage.getItem('wolgeup-view');if(v&&$('v-'+v))view=v}catch(e){}
 
 let ref=null,saveT=null;
@@ -697,6 +717,7 @@ function renderBook(){
   const out=tx.filter(t=>t.t==='out'),inc=tx.filter(t=>t.t==='in');
   const sOut=out.reduce((s,t)=>s+t.a,0),sIn=inc.reduce((s,t)=>s+t.a,0);
   const byAcc=new Map(),br=new Map();
+  const trIn=new Map();for(const t of tx.filter(t=>t.t==='tr'&&t.acc)){const l=trIn.get(t.acc)||[];l.push(t);trIn.set(t.acc,l)}
   const inAcc=new Map();for(const t of inc){const a=accTx(t);if(a)inAcc.set(a,(inAcc.get(a)||0)+t.a)}
   for(const t of out){const a=accTx(t);byAcc.set(a,(byAcc.get(a)||0)+t.a);if(!br.has(a))br.set(a,new Map());const m=br.get(a);m.set(t.cat,(m.get(t.cat)||0)+t.a)}
   const budCats=S.pace.filter(c=>pt.has(c));
@@ -725,7 +746,7 @@ function renderBook(){
     const brk=parts.length&&!(parts.length===1&&parts[0][0]===c)?`<div class="br">${parts.map(([k,v])=>`<span>${esc(k)} <b class="num">${won(v)}</b></span>`).join('')}</div>`:'';
     return `<div class="acc"><div class="t"><span>${esc(c)}</span><b class="${l<0?'neg':''}">${won(l)}</b></div>
       <div class="s">넣은 돈 <span class="num">${won(b0)}</span>${ia?` · 들어온 돈 <span class="num">+${won(ia)}</span>`:''} · 쓴 돈 <span class="num">${won(u)}</span>${b?` · ${Math.round(u/b*100)}%`:''}</div>
-      ${b?`<div class="meter${u>b?' over':''}"><i style="width:${Math.min(100,u/b*100)}%"></i></div>`:''}${brk}</div>`}).join('')+`</div>${accs.length>1?`<div class="dots">${accs.map((c,i)=>`<button data-dot="${i}" aria-label="${esc(c)}"><i></i></button>`).join('')}</div>`:''}`
+      ${b?`<div class="meter${u>b?' over':''}"><i style="width:${Math.min(100,u/b*100)}%"></i></div>`:''}${brk}${trIn.has(c)?`<div class="trok">${svgI('swap')} 배분 입금 확인 · ${trIn.get(c).map(t=>`${+t.d.slice(5,7)}/${+t.d.slice(8)} ${won(t.a)}`).join(', ')}</div>`:''}</div>`}).join('')+`</div>${accs.length>1?`<div class="dots">${accs.map((c,i)=>`<button data-dot="${i}" aria-label="${esc(c)}"><i></i></button>`).join('')}</div>`:''}`
     :'<p class="note">볼 계좌가 없어요. 오른쪽 위 "계좌 고르기"에서 골라 주세요.</p>';
   const sl=$('slider');if(sl){sl.scrollLeft=slX(sl,slideI);sl.addEventListener('scroll',onSlide,{passive:true})}
   syncSlide(false);
@@ -789,7 +810,7 @@ function renderTxList(){
   $('txList').innerHTML=days.size?[...days.entries()].map(([d,l])=>{
     const dt=dOf(d);const o=l.filter(t=>t.t==='out').reduce((s,t)=>s+t.a,0);
     return `<div class="day"><h3><span>${+d.slice(5,7)}/${+d.slice(8)} ${WD[dt.getDay()]}</span><span class="num">${o?'-'+won(o):''}</span></h3>`+
-      l.map(t=>`<button class="tx" data-tx="${t.id}">${icTile(t.cat)}<span class="m">${esc(t.memo||t.cat)}</span><span class="a num${t.t==='in'?' in':''}">${t.t==='in'?'+':'-'}${won(t.a)}</span><span class="c">${esc(t.cat)}${accTx(t)&&accTx(t)!==t.cat?' · '+esc(accTx(t)):''}${t.fx?' · 고정':''}</span></button>`).join('')+'</div>'}).join('')
+      l.map(t=>`<button class="tx" data-tx="${t.id}">${icTile(t.cat)}<span class="m">${esc(t.memo||t.cat)}</span><span class="a num${t.t==='in'?' in':''}${t.t==='tr'?' tr':''}">${t.t==='in'?'+':t.t==='tr'?'':'-'}${won(t.a)}</span><span class="c">${t.t==='tr'?'이체 · 계산에서 빠져요'+(t.acc?' · '+esc(t.acc):''):esc(t.cat)+(accTx(t)&&accTx(t)!==t.cat?' · '+esc(accTx(t)):'')}${t.fx?' · 고정':''}</span></button>`).join('')+'</div>'}).join('')
     :(q||accF?'<div class="empty">찾는 내역이 없어요.</div>':'<div class="empty">아직 기록이 없어요.<br>오른쪽 아래 + 를 눌러 첫 내역을 적어 보세요.</div>');
 }
 
@@ -846,6 +867,7 @@ function renderSet(){
   $('accList').innerHTML=rowsHTML(P().acc,'acc');
   const names=[...planTotals(planFor(month)).keys()];
   $('budPick').innerHTML=names.map(n=>`<label class="chk"><input type="checkbox" data-bud="${esc(n)}"${S.bud.includes(n)?' checked':''}> ${esc(n)}</label>`).join('');
+  $('trNames').innerHTML=S.trNames.length?S.trNames.map((n,i)=>`<button class="trn" data-trdel="${i}" aria-label="${esc(n)} 지우기">${esc(n)} <span aria-hidden="true">×</span></button>`).join(''):'<p class="note" style="margin:0 0 8px">아직 없어요.</p>';
   $('pacePickSet').innerHTML=names.map(n=>`<label class="chk"><input type="checkbox" data-pace="${esc(n)}"${S.pace.includes(n)?' checked':''}> ${esc(n)}</label>`).join('');
   const opt=(t,sel)=>S.cats[t].map(c=>`<option${c===sel?' selected':''}>${esc(c)}</option>`).join('');
   $('fixList').innerHTML=S.fixed.length?S.fixed.map(f=>`<div data-fix="${f.id}" style="border-bottom:1px solid var(--line);padding:8px 0 4px">
@@ -875,7 +897,12 @@ function openSheet(tx,kind){
   clearTimeout(focusT);focusT=setTimeout(()=>{if(!$('sheet').contains(document.activeElement)||document.activeElement===document.body)$('eAmt').focus()},50);
 }
 function sheetType(){
-  $('eOut').classList.toggle('on',E.t==='out');$('eIn').classList.toggle('on',E.t==='in');
+  $('eOut').classList.toggle('on',E.t==='out');$('eIn').classList.toggle('on',E.t==='in');$('eTr').classList.toggle('on',E.t==='tr');$('eTr').hidden=E.kind==='fixed';
+  const isTr=E.t==='tr';$('eCats').hidden=isTr;$('eCatHint').hidden=isTr;$('eTrNote').hidden=!isTr;
+  if(isTr){E.cat='이체';$('eAmtLab').textContent='얼마 옮겼어요?';const pk=[...planTotals(planFor(periodOf(E.d||today()))).keys()];
+    if(!E.acc||!pk.includes(E.acc))E.acc=E.acc||pk[0]||'';const al=[...new Set([...pk,E.acc].filter(Boolean))];
+    $('eAccRow').hidden=!al.length;$('eAccs').innerHTML=al.map(a=>`<button data-eacc="${esc(a)}" class="${a===E.acc?'on':''}">${esc(a)}</button>`).join('');
+    $('eFavs').hidden=true;saveLabel();return}
   if(!S.cats[E.t].includes(E.cat))E.cat=(S.lastCat[E.t]&&S.cats[E.t].includes(S.lastCat[E.t]))?S.lastCat[E.t]:(S.cats[E.t][0]||'기타');
   $('eCats').innerHTML=S.cats[E.t].map(c=>{const i=catIc(c);return `<button data-ecat="${esc(c)}" class="${c===E.cat?'on':''}">${i.k?i.html:`<span class="ini">${i.html}</span>`}<span class="l">${esc(c)}</span></button>`}).join('')+`<button data-ecatnew class="newc">${svgI('dots').replace(ICONS.dots,'<path d="M12 5v14M5 12h14"/>')}<span class="l">추가</span></button>`;
   $('eAmtLab').textContent=E.t==='out'?'얼마 썼어요?':'얼마 받았어요?';
@@ -895,7 +922,7 @@ function addCat(){
   if(!S.cats[E.t].includes(n)){S.cats[E.t].push(n);if(E.t==='out'&&n!=='생활비'&&planTotals(planFor(month)).has('생활비'))S.catAcc[n]='생활비'}
   E.cat=n;$('eNewCatIn').value='';$('eNewCat').hidden=true;save();sheetType();toast(`'${n}' 카테고리를 추가했어요`);
 }
-function saveLabel(){if(!E)return;const a=parse($('eAmt').value);$('eSave').textContent=E.kind==='fixed'?(E.edit?'고정 항목 저장':'고정 항목 추가'):(a?`${E.cat} ${won(a)}원 ${E.edit?'저장':'기록'}${needAcc(E.t,E.cat,E.acc)?` · ${E.acc}`:''}`:(E.edit?'저장':'기록'));}
+function saveLabel(){if(!E)return;const a=parse($('eAmt').value);if(E.t==='tr'){$('eSave').textContent=a?`이체 ${won(a)}원 ${E.edit?'저장':'기록'}${E.acc?` · ${E.acc}`:''}`:(E.edit?'저장':'기록');return}$('eSave').textContent=E.kind==='fixed'?(E.edit?'고정 항목 저장':'고정 항목 추가'):(a?`${E.cat} ${won(a)}원 ${E.edit?'저장':'기록'}${needAcc(E.t,E.cat,E.acc)?` · ${E.acc}`:''}`:(E.edit?'저장':'기록'));}
 let lpT=null,lpFired=false,lpCat=null;
 const sheetCats=$('eCats');
 sheetCats.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-ecat]');if(!b||!E)return;lpFired=false;clearTimeout(lpT);b.classList.add('press');
@@ -1324,19 +1351,21 @@ async function runShot(files){
   }catch(e){if(W3)W3.end();$('impMsg').textContent='글자를 읽지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';$('impBar').hidden=true;$('impRetry').hidden=false;return}
   $('impBar').hidden=true;$('impRetry').hidden=false;
   if(!IMP.length){$('impMsg').textContent='내역을 찾지 못했어요. 날짜(11.25 / 11월 25일)와 금액(-13,200원)이 함께 보이게, 확대하지 않은 원본 캡처로 다시 시도해 주세요.';return}
+  for(const x of IMP){const g=trGuess(x);if(g){x.t='tr';x.cat='이체';x.acc=g.acc;x.auto=g.why;if(S.tx.some(y=>y.t==='tr'&&y.d===x.d&&y.a===x.a)){x.dup=true;x.on=false}}}
   impAcc=null;renderImp();
 }
 function renderImp(){
   const n=IMP.filter(x=>x.on).length,dup=IMP.filter(x=>x.dup).length;
   const fixd=IMP.filter(x=>x.st==='교정됨').length,chk=IMP.filter(x=>x.st==='확인 필요').length;
   $('impMsg').textContent=`${IMP.length}건을 찾았어요${dup?` (이미 있는 ${dup}건은 빼 뒀어요)`:''}.${fixd?` 잘못 읽은 숫자 ${fixd}건은 잔액으로 맞춰 고쳤어요.`:''}${chk?` 확인이 필요한 ${chk}건은 표시해 뒀어요.`:''} 확인하고 고칠 건 고친 뒤 추가하세요.`;
+  const accs=[...planTotals(planFor(month)).keys()];
   $('impList').innerHTML=IMP.map((x,i)=>`<div class="ir${x.dup?' dup':''}" data-imp="${i}">
     <input type="checkbox" data-impon${x.on?' checked':''} aria-label="${esc(x.memo)} 추가">
-    <div class="top"><input class="nm" data-impnm value="${esc(x.memo)}" aria-label="메모"><span class="am${x.t==='in'?' inc':''}">${x.t==='in'?'+':'-'}${won(x.a)}</span></div>
+    <div class="top"><input class="nm" data-impnm value="${esc(x.memo)}" aria-label="메모"><span class="am${x.t==='in'?' inc':''}">${x.t==='in'?'+':x.t==='tr'?'':'-'}${won(x.a)}</span></div>
+    ${x.t==='tr'?`<div class="trtag">${x.auto==='plan'?'배분 이체로 보여요 · ':x.auto==='name'?'이체로 기억한 이름 · ':''}계산에서 빠져요</div>`:''}
     <div class="meta"><input type="date" data-impd value="${x.d}" aria-label="날짜" class="idate">${x.time?`<span class="num">${x.time}</span>`:''}
-      <button data-impt>${x.t==='in'?'수입':'지출'} ⇄</button>
-      <select data-impcat aria-label="카테고리">${S.cats[x.t].map(c=>`<option${c===x.cat?' selected':''}>${esc(c)}</option>`).join('')}</select>${x.dup?'<span>이미 있음</span>':''}${x.st==='교정됨'?'<span class="ist ok">잔액으로 고침</span>':x.st==='확인 필요'?'<span class="ist warn">확인 필요</span>':''}</div>${x.note&&(x.st==='교정됨'||x.st==='확인 필요')?`<div class="inote">${esc(x.note)}</div>`:''}</div>`).join('');
-  const accs=[...planTotals(planFor(month)).keys()];
+      <button data-impt>${x.t==='in'?'수입':x.t==='tr'?'이체':'지출'} ⇄</button>
+      ${x.t==='tr'?`<select data-imptra aria-label="들어간 계좌"><option value="">계좌 선택 안 함</option>${accs.map(a=>`<option${a===x.acc?' selected':''}>${esc(a)}</option>`).join('')}</select>`:`<select data-impcat aria-label="카테고리">${S.cats[x.t].map(c=>`<option${c===x.cat?' selected':''}>${esc(c)}</option>`).join('')}</select>`}${x.dup?'<span>이미 있음</span>':''}${x.st==='교정됨'?'<span class="ist ok">잔액으로 고침</span>':x.st==='확인 필요'?'<span class="ist warn">확인 필요</span>':''}</div>${x.note&&(x.st==='교정됨'||x.st==='확인 필요')?`<div class="inote">${esc(x.note)}</div>`:''}</div>`).join('');
   const anyOut=IMP.some(x=>x.on&&x.t==='out');
   $('impAccRow').hidden=!anyOut||!accs.length;
   $('impAccs').innerHTML=`<button data-impacc="" class="${impAcc===null?'on':''}">카테고리대로</button>`+accs.map(a=>`<button data-impacc="${esc(a)}" class="${impAcc===a?'on':''}">${esc(a)}</button>`).join('');
@@ -1344,8 +1373,10 @@ function renderImp(){
 }
 function impAddAll(){
   const ib=uid();
-  const add=IMP.filter(x=>x.on).map(x=>{const tx={id:uid(),t:x.t,a:x.a,cat:x.cat,memo:x.memo,d:x.d,at:Date.now(),ib};if(x.t==='out'&&impAcc&&impAcc!==accOf(x.cat))tx.acc=impAcc;return tx});
+  const add=IMP.filter(x=>x.on).map(x=>{const tx={id:uid(),t:x.t,a:x.a,cat:x.cat,memo:x.memo,d:x.d,at:Date.now(),ib};if(x.t==='out'&&impAcc&&impAcc!==accOf(x.cat))tx.acc=impAcc;if(x.t==='tr'&&x.acc)tx.acc=x.acc;return tx});
   if(!add.length)return;
+  // 직접 이체로 바꾼 이름은 기억해서 다음 캡처부터 자동으로 이체 처리
+  for(const x of IMP)if(x.on&&x.t==='tr'&&!x.auto&&normNm(x.memo).length>=2&&!S.trNames.some(n=>normNm(n)===normNm(x.memo)))S.trNames.push(x.memo.trim());
   S.tx.push(...add);$('imp').classList.remove('open');month=periodOf(add[0].d);save();render();
   toast(`${add.length}건을 추가했어요`,()=>{const ids=new Set(add.map(x=>x.id));S.tx=S.tx.filter(x=>!ids.has(x.id));save();render()});
 }
@@ -1358,11 +1389,11 @@ $('imp').addEventListener('click',e=>{
   if(t&&t.id==='impAdd'){impAddAll();return}
   if(t&&t.id==='impRetry'){$('shotIn').click();return}
   if(t&&t.dataset.impacc!==undefined){impAcc=t.dataset.impacc||null;renderImp();return}
-  if(t&&t.hasAttribute('data-impt')&&x){x.t=x.t==='in'?'out':'in';x.cat=guessCat(x.memo,x.t);renderImp();return}
+  if(t&&t.hasAttribute('data-impt')&&x){x.t=x.t==='out'?'in':x.t==='in'?'tr':'out';x.auto=null;if(x.t==='tr'){x.cat='이체';x.acc=x.acc||''}else x.cat=guessCat(x.memo,x.t);renderImp();return}
 });
 $('imp').addEventListener('change',e=>{const row=e.target.closest('[data-imp]');if(!row)return;const x=IMP[+row.dataset.imp];
   if(e.target.hasAttribute('data-impd')){if(e.target.value){x.d=e.target.value;x.dup=S.tx.some(y=>y.d===x.d&&y.a===x.a&&y.t===x.t)}}
-  else if(e.target.hasAttribute('data-impon')){x.on=e.target.checked;renderImp()}else if(e.target.hasAttribute('data-impcat'))x.cat=e.target.value});
+  else if(e.target.hasAttribute('data-impon')){x.on=e.target.checked;renderImp()}else if(e.target.hasAttribute('data-impcat'))x.cat=e.target.value;else if(e.target.hasAttribute('data-imptra'))x.acc=e.target.value});
 $('imp').addEventListener('input',e=>{const row=e.target.closest('[data-imp]');if(row&&e.target.hasAttribute('data-impnm'))IMP[+row.dataset.imp].memo=e.target.value});
 function closeSheet(){$('sheet').classList.remove('open');E=null;if(fbPending){const r=fbPending;fbPending=null;if((r.at||0)>(S.updatedAt||0))applyRemote(r)}}
 function commit(tx,msg){
@@ -1459,6 +1490,8 @@ document.addEventListener('click',e=>{
   if(t.id==='fab'){openSheet();return}
   if(t.id==='budEdit'){budOpen=!budOpen;renderBook();return}
   if(t.dataset.budmv!==undefined){const vis=budVis(),i=vis.indexOf(t.dataset.budmv),j=i+(+t.dataset.d);if(i>=0&&j>=0&&j<vis.length){[vis[i],vis[j]]=[vis[j],vis[i]];setBudOrder(vis)}return}
+  if(t.dataset.trdel!==undefined){S.trNames.splice(+t.dataset.trdel,1);save();renderSet();return}
+  if(t.id==='trNameAdd'){const v=$('trNameIn').value.trim();if(v&&!S.trNames.includes(v)){S.trNames.push(v);save()}$('trNameIn').value='';renderSet();return}
   if(t.id==='accFOff'){listAll=!listAll;syncSlide(true);return}
   if(t.dataset.dot!==undefined){goSlide(+t.dataset.dot);return}
   if(t.id==='fixToggle'){fixOpen=!fixOpen;renderBook();return}
@@ -1466,7 +1499,7 @@ document.addEventListener('click',e=>{
   if(t.id==='addFixBook'){openSheet(null,'fixed');return}
   if(t.dataset.fixedit){openSheet(S.fixed.find(f=>f.id===t.dataset.fixedit),'fixed');return}
   if(E){
-    if(t.id==='eOut'||t.id==='eIn'){E.t=t.id==='eOut'?'out':'in';sheetType();return}
+    if(t.id==='eOut'||t.id==='eIn'||t.id==='eTr'){const was=E.t;E.t=t.id==='eOut'?'out':t.id==='eIn'?'in':'tr';if(was==='tr'&&E.t!=='tr'){E.cat='';E.accManual=false}sheetType();return}
     if(t.dataset.ecat!==undefined){E.cat=t.dataset.ecat;sheetType();return}
     if(t.dataset.eacc!==undefined){E.acc=t.dataset.eacc;E.accManual=E.t==='in'||E.acc!==accOf(E.cat);sheetType();return}
     if(t.dataset.q!==undefined){const q=+t.dataset.q;const v=q?parse($('eAmt').value)+q:0;$('eAmt').value=v?won(v):'';saveLabel();return}
