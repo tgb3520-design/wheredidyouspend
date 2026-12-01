@@ -386,7 +386,7 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
       <p class="note" style="margin-bottom:0">가계부와 통계의 한 달을 기준일부터 다음 달 기준일 전날까지로 계산해요. 예: 21일이면 11/21~12/20이 "11월"이에요. 생활비 받는 날로 맞추면 편해요. 31처럼 그달에 없는 날이면 그달 마지막 날로 잡아요.</p>
     </section>
     <section>
-      <h2>지출 카테고리 <small>오른쪽에서 어느 계좌 돈인지 골라요</small></h2>
+      <h2>지출 카테고리 <small>오른쪽은 기본 계좌예요. 기록할 때마다 바꿀 수 있어요</small></h2>
       <div id="catOut"></div><button class="add" data-addcat="out">+ 지출 카테고리</button>
     </section>
     <section>
@@ -448,12 +448,12 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
     <div class="favs" id="eFavs"></div>
     <label class="amtL"><span id="eAmtLab">얼마 썼어요?</span><span class="amtW"><input id="eAmt" class="amtBig" inputmode="numeric" placeholder="0" aria-label="금액"><b>원</b></span></label>
     <div class="quick" id="eQuick"><button data-q="1000">+1천</button><button data-q="5000">+5천</button><button data-q="10000">+1만</button><button data-q="50000">+5만</button><button data-q="0" class="ghost">지움</button></div>
+    <div class="accrow" id="eAccRow"><span>계좌</span><div class="accs" id="eAccs"></div></div>
     <div class="chips" id="eCats"></div>
     <p class="note" id="eCatHint" style="margin:-6px 2px 0;font-size:12px">카테고리를 꾹 누르면 지울 수 있어요</p>
     <p class="note" id="eTrNote" hidden style="margin:-4px 2px 0">계좌 사이에 옮긴 돈이에요. 내역엔 남지만 지출·수입과 남은 돈 계산에서는 빠져요.</p>
     <div class="cdel" id="eCatDel" hidden><span id="eCatDelMsg"></span><button id="eCatDelNo">취소</button><button id="eCatDelOk" class="warnb">삭제</button></div>
     <div class="newcat" id="eNewCat" hidden><input id="eNewCatIn" placeholder="새 카테고리 이름" aria-label="새 카테고리 이름"><button id="eNewCatOk" class="red">추가</button></div>
-    <div class="accrow" id="eAccRow"><span>계좌</span><div class="accs" id="eAccs"></div></div>
     <label class="memo"><span>메모</span><input id="eMemo" placeholder="어디서 썼어요?"></label>
     <div class="dchips"><button data-day="0">오늘</button><button data-day="-1">어제</button><button data-day="-2">그저께</button><input id="eDate" type="date" aria-label="날짜"></div>
     <div class="opts">
@@ -474,7 +474,7 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
     <p class="note" id="impMsg" style="margin:0"></p>
     <div class="track" id="impBar" style="background:var(--soft)"><i style="width:0"></i></div>
     <div id="impList"></div>
-    <div class="accrow" id="impAccRow" hidden><span>계좌</span><div class="accs" id="impAccs"></div></div>
+    <div class="accrow" id="impAccRow" hidden><span>어느 계좌<br>캡처예요?</span><div class="accs" id="impAccs"></div></div>
     <button class="red save" id="impAdd" hidden>추가</button>
     <button class="ghost" id="impRetry" hidden style="border:0;color:var(--mut)">다른 캡처 고르기</button>
   </div>
@@ -889,6 +889,8 @@ function openSheet(tx,kind){
   if(kind==='fixed'){
     const f=tx;E=f?{kind,edit:true,id:f.id,t:f.t,a:f.a,cat:f.cat,acc:f.acc,accManual:!!f.acc,memo:f.name,d:today().slice(0,8)+pad(Math.min(f.day,lastDay(today().slice(0,7))))}:{...base,kind,cat:S.cats.out.includes('고정비')?'고정비':base.cat};
   }else E=tx?{...tx,kind,edit:true,accManual:!!tx.acc}:{...base,kind};
+  // 계좌별 현황에서 메인이 아닌 계좌 카드를 보고 있으면, 새 기록은 그 계좌 돈으로 시작 (카테고리 기본 계좌보다 우선)
+  const ctxA=ctxAcc();if(!tx&&kind==='tx'&&ctxA){E.acc=ctxA;E.accManual=true;E.ctxAcc=ctxA}
   $('eTitle').textContent=kind==='fixed'?'고정 항목':(E.edit?'수정 중':'');
   $('eAmt').value=E.a?won(E.a):'';$('eMemo').value=E.memo||'';$('eDate').value=E.d;$('eFav').checked=false;$('eRep').checked=false;
   $('eDel').hidden=!E.edit;{const nb=E.edit&&E.ib?S.tx.filter(x=>x.ib===E.ib).length:0;$('eDelBatch').hidden=nb<2;if(nb>1)$('eDelBatch').textContent=`같은 캡처로 불러온 ${nb}건 모두 삭제`}$('eFavL').hidden=E.edit||kind==='fixed';$('eRepL').hidden=E.edit||kind==='fixed';$('eFixNote').hidden=kind!=='fixed';
@@ -1306,6 +1308,7 @@ function seToImp(acc){
     const x={id:uid(),on:true,d,memo,a:Math.abs(t.amount),t:ty,time:t.time,st:note.some(n=>/추정/.test(n))?'확인 필요':t.status,note:note.join(' · ')};
     x.cat=guessCat(x.memo,x.t);x.dup=S.tx.some(y=>y.d===x.d&&y.a===x.a&&y.t===x.t);if(x.dup)x.on=false;return x})}
 let IMP=[],impAcc=null,tessP=null;
+const ctxAcc=()=>view==='book'&&bookCtx&&slideI>0&&bookCtx.accs[slideI]||'';
 function loadTess(){if(!tessP)tessP=loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');return tessP}
 function impBar(p){$('impBar').firstChild.style.width=Math.round(p*100)+'%'}
 /* 예전 방식(캡처 전체를 한 번에 읽기): 새 엔진이 거래를 못 찾은 캡처(카드 앱 등 다른 화면 구조)에만 씀 */
@@ -1352,7 +1355,7 @@ async function runShot(files){
   $('impBar').hidden=true;$('impRetry').hidden=false;
   if(!IMP.length){$('impMsg').textContent='내역을 찾지 못했어요. 날짜(11.25 / 11월 25일)와 금액(-13,200원)이 함께 보이게, 확대하지 않은 원본 캡처로 다시 시도해 주세요.';return}
   for(const x of IMP){const g=trGuess(x);if(g){x.t='tr';x.cat='이체';x.acc=g.acc;x.auto=g.why;if(S.tx.some(y=>y.t==='tr'&&y.d===x.d&&y.a===x.a)){x.dup=true;x.on=false}}}
-  impAcc=null;renderImp();
+  {const pk=[...planTotals(planFor(month)).keys()],c=ctxAcc()||S.lastImpAcc;impAcc=c&&pk.includes(c)?c:null}renderImp();
 }
 function renderImp(){
   const n=IMP.filter(x=>x.on).length,dup=IMP.filter(x=>x.dup).length;
@@ -1375,6 +1378,7 @@ function impAddAll(){
   const ib=uid();
   const add=IMP.filter(x=>x.on).map(x=>{const tx={id:uid(),t:x.t,a:x.a,cat:x.cat,memo:x.memo,d:x.d,at:Date.now(),ib};if(x.t==='out'&&impAcc&&impAcc!==accOf(x.cat))tx.acc=impAcc;if(x.t==='tr'&&x.acc)tx.acc=x.acc;return tx});
   if(!add.length)return;
+  S.lastImpAcc=impAcc||'';
   // 직접 이체로 바꾼 이름은 기억해서 다음 캡처부터 자동으로 이체 처리
   for(const x of IMP)if(x.on&&x.t==='tr'&&!x.auto&&normNm(x.memo).length>=2&&!S.trNames.some(n=>normNm(n)===normNm(x.memo)))S.trNames.push(x.memo.trim());
   S.tx.push(...add);$('imp').classList.remove('open');month=periodOf(add[0].d);save();render();
