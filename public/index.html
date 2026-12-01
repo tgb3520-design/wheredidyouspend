@@ -408,6 +408,12 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
       <div class="newcat"><input id="trNameIn" placeholder="예: 홍길동, 오픈뱅킹" aria-label="이체로 볼 이름"><button id="trNameAdd" class="red">추가</button></div>
     </section>
     <section>
+      <h2>수입으로 볼 이름 <small>함께 쓰는 통장용</small></h2>
+      <p class="note" style="margin-top:0">데이트통장처럼 다른 사람도 돈을 넣는 통장이면 그 사람 이름을 넣어 두세요. 배분 금액과 같아도 이체가 아니라 수입으로 잡고, 그 계좌 남은 돈에 더해요.</p>
+      <div class="trnames" id="inNames"></div>
+      <div class="newcat"><input id="inNameIn" placeholder="예: 상대방 이름" aria-label="수입으로 볼 이름"><button id="inNameAdd" class="red">추가</button></div>
+    </section>
+    <section>
       <h2>고정비 · 고정수입 <small>매달 그날 자동 기록</small></h2>
       <div id="fixList"></div><button class="add" id="addFix">+ 고정 항목 추가</button>
     </section>
@@ -585,6 +591,7 @@ function migrate(s){
   if(!s.fav)s.fav=[];
   if(!s.mp)s.mp={};
   if(!s.trNames)s.trNames=[];
+  if(!s.inNames)s.inNames=[];
   if(!s.act)s.act=s.cur;
   if(!s.fd)s.fd={};
   if(!s.payday)s.payday=1;
@@ -603,10 +610,18 @@ const accTx=t=>t.t==='out'?(t.acc||accOf(t.cat)):(t.acc||'');
 const needAcc=(t,cat,acc)=>!!acc&&(t!=='out'||acc!==accOf(cat));
 // 이체(배분 입금) 자동 판별: 이번 기간 플랜의 계좌 배분 금액과 같은 입금이거나, 이체로 기억한 이름이면 이체
 const normNm=x=>(x||'').replace(/\s+/g,'').toLowerCase();
-function trGuess(x){
+// used: 이번 불러오기에서 이미 배분 이체로 쓴 '계좌|기간' (내 배분은 계좌마다 기간에 한 번뿐)
+const nameIn=(nm,list)=>!!nm&&(list||[]).some(n=>n&&nm.includes(normNm(n)));
+function trGuess(x,used){
   if(x.t!=='in')return null;
-  const nm=normNm(x.memo);if(nm&&(S.trNames||[]).some(n=>n&&nm.includes(normNm(n))))return {acc:'',why:'name'};
-  for(const m of [periodOf(x.d),addM(periodOf(x.d),-1)]){const pt=planTotals(planFor(m));for(const [acc,amt] of pt)if(amt&&amt===x.a)return {acc,why:'plan'}}
+  const nm=normNm(x.memo);
+  if(nameIn(nm,S.inNames))return {keep:'partner'};
+  if(nameIn(nm,S.trNames))return {acc:'',why:'name'};
+  const same=S.tx.find(y=>y.t==='tr'&&y.d===x.d&&y.a===x.a);if(same)return {acc:same.acc||'',why:'plan',dup:true};
+  for(const m of [periodOf(x.d),addM(periodOf(x.d),-1)]){const pt=planTotals(planFor(m));for(const [acc,amt] of pt)if(amt&&amt===x.a){
+    const k=acc+'|'+periodOf(x.d);
+    if((used&&used.has(k))||S.tx.some(y=>y.t==='tr'&&y.acc===acc&&periodOf(y.d)===periodOf(x.d)))return {keep:'twice',acc};
+    if(used)used.add(k);return {acc,why:'plan'}}}
   return null}
 try{const v=localStorage.getItem('wolgeup-view');if(v&&$('v-'+v))view=v}catch(e){}
 
@@ -869,6 +884,7 @@ function renderSet(){
   $('accList').innerHTML=rowsHTML(P().acc,'acc');
   const names=[...planTotals(planFor(month)).keys()];
   $('budPick').innerHTML=names.map(n=>`<label class="chk"><input type="checkbox" data-bud="${esc(n)}"${S.bud.includes(n)?' checked':''}> ${esc(n)}</label>`).join('');
+  $('inNames').innerHTML=S.inNames.length?S.inNames.map((n,i)=>`<button class="trn" data-indel="${i}" aria-label="${esc(n)} 지우기">${esc(n)} <span aria-hidden="true">×</span></button>`).join(''):'<p class="note" style="margin:0 0 8px">아직 없어요.</p>';
   $('trNames').innerHTML=S.trNames.length?S.trNames.map((n,i)=>`<button class="trn" data-trdel="${i}" aria-label="${esc(n)} 지우기">${esc(n)} <span aria-hidden="true">×</span></button>`).join(''):'<p class="note" style="margin:0 0 8px">아직 없어요.</p>';
   $('pacePickSet').innerHTML=names.map(n=>`<label class="chk"><input type="checkbox" data-pace="${esc(n)}"${S.pace.includes(n)?' checked':''}> ${esc(n)}</label>`).join('');
   const opt=(t,sel)=>S.cats[t].map(c=>`<option${c===sel?' selected':''}>${esc(c)}</option>`).join('');
@@ -1356,7 +1372,7 @@ async function runShot(files){
   }catch(e){if(W3)W3.end();$('impMsg').textContent='글자를 읽지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';$('impBar').hidden=true;$('impRetry').hidden=false;return}
   $('impBar').hidden=true;$('impRetry').hidden=false;
   if(!IMP.length){$('impMsg').textContent='내역을 찾지 못했어요. 날짜(11.25 / 11월 25일)와 금액(-13,200원)이 함께 보이게, 확대하지 않은 원본 캡처로 다시 시도해 주세요.';return}
-  for(const x of IMP){const g=trGuess(x);if(g){x.t='tr';x.cat='이체';x.acc=g.acc;x.auto=g.why;if(S.tx.some(y=>y.t==='tr'&&y.d===x.d&&y.a===x.a)){x.dup=true;x.on=false}}}
+  {const used=new Set();for(const x of IMP){const g=trGuess(x,used);if(!g)continue;if(g.keep){x.inWhy=g.keep;continue}x.t='tr';x.cat='이체';x.acc=g.acc;x.auto=g.why;if(g.dup){x.dup=true;x.on=false}}}
   {const pk=[...planTotals(planFor(month)).keys()],c=ctxAcc()||S.lastImpAcc;impAcc=c&&pk.includes(c)?c:(pk[0]||null);
    for(const x of IMP)if(x.t!=='tr')x.acc=impAcc||''}renderImp();
 }
@@ -1368,7 +1384,7 @@ function renderImp(){
   $('impList').innerHTML=IMP.map((x,i)=>`<div class="ir${x.dup?' dup':''}" data-imp="${i}">
     <input type="checkbox" data-impon${x.on?' checked':''} aria-label="${esc(x.memo)} 추가">
     <div class="top"><input class="nm" data-impnm value="${esc(x.memo)}" aria-label="메모"><span class="am${x.t==='in'?' inc':''}">${x.t==='in'?'+':x.t==='tr'?'':'-'}${won(x.a)}</span></div>
-    ${x.t==='tr'?`<div class="trtag">${x.auto==='plan'?'배분 이체로 보여요 · ':x.auto==='name'?'이체로 기억한 이름 · ':''}계산에서 빠져요</div>`:''}
+    ${x.t==='in'&&x.inWhy?`<div class="trtag">${x.inWhy==='partner'?'함께 넣는 사람 입금 · 수입으로 잡아요':'배분 금액 입금이 이미 있어서 수입으로 뒀어요'}</div>`:''}${x.t==='tr'?`<div class="trtag">${x.auto==='plan'?'배분 이체로 보여요 · ':x.auto==='name'?'이체로 기억한 이름 · ':''}계산에서 빠져요</div>`:''}
     <div class="meta"><input type="date" data-impd value="${x.d}" aria-label="날짜" class="idate">${x.time?`<span class="num">${x.time}</span>`:''}
       <button data-impt>${x.t==='in'?'수입':x.t==='tr'?'이체':'지출'} ⇄</button>
       ${x.t==='tr'?`<select data-imptra aria-label="들어간 계좌"><option value="">계좌 선택 안 함</option>${accs.map(a=>`<option${a===x.acc?' selected':''}>${esc(a)}</option>`).join('')}</select>`:`<select data-impcat aria-label="카테고리">${S.cats[x.t].map(c=>`<option${c===x.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><select data-impracc aria-label="계좌">${x.t==='in'?`<option value="">계좌 선택 안 함</option>`:''}${[...new Set([...accs,x.acc].filter(Boolean))].map(a=>`<option${a===x.acc?' selected':''}>${esc(a)}</option>`).join('')}</select>`}${x.dup?'<span>이미 있음</span>':''}${x.st==='교정됨'?'<span class="ist ok">잔액으로 고침</span>':x.st==='확인 필요'?'<span class="ist warn">확인 필요</span>':''}</div>${x.note&&(x.st==='교정됨'||x.st==='확인 필요')?`<div class="inote">${esc(x.note)}</div>`:''}</div>`).join('');
@@ -1382,6 +1398,8 @@ function impAddAll(){
   const add=IMP.filter(x=>x.on).map(x=>{const tx={id:uid(),t:x.t,a:x.a,cat:x.cat,memo:x.memo,d:x.d,at:Date.now(),ib};if(x.acc)tx.acc=x.acc;return tx});
   if(!add.length)return;
   S.lastImpAcc=impAcc||'';
+  // 배분 이체로 잡혔는데 수입으로 되돌린 이름(같이 넣는 사람)은 다음부터 수입으로
+  for(const x of IMP)if(x.on&&x.t==='in'&&x.wasPlan&&normNm(x.memo).length>=2&&!S.inNames.some(n=>normNm(n)===normNm(x.memo)))S.inNames.push(x.memo.trim());
   // 직접 이체로 바꾼 이름은 기억해서 다음 캡처부터 자동으로 이체 처리
   for(const x of IMP)if(x.on&&x.t==='tr'&&!x.auto&&normNm(x.memo).length>=2&&!S.trNames.some(n=>normNm(n)===normNm(x.memo)))S.trNames.push(x.memo.trim());
   S.tx.push(...add);$('imp').classList.remove('open');month=periodOf(add[0].d);save();render();
@@ -1396,7 +1414,7 @@ $('imp').addEventListener('click',e=>{
   if(t&&t.id==='impAdd'){impAddAll();return}
   if(t&&t.id==='impRetry'){$('shotIn').click();return}
   if(t&&t.dataset.impacc!==undefined){impAcc=t.dataset.impacc||null;for(const y of IMP)if(y.t!=='tr')y.acc=impAcc||'';renderImp();return}
-  if(t&&t.hasAttribute('data-impt')&&x){x.t=x.t==='out'?'in':x.t==='in'?'tr':'out';x.auto=null;if(x.t==='tr'){x.cat='이체';x.acc=x.acc||''}else{x.cat=guessCat(x.memo,x.t);if(x.t==='out'&&!x.acc)x.acc=impAcc||''}renderImp();return}
+  if(t&&t.hasAttribute('data-impt')&&x){if(x.t==='tr'&&x.auto==='plan')x.wasPlan=true;x.t=x.t==='out'?'in':x.t==='in'?'tr':'out';x.auto=null;x.inWhy=null;if(x.t==='tr'){x.cat='이체';x.acc=x.acc||''}else{x.cat=guessCat(x.memo,x.t);if(x.t==='out'&&!x.acc)x.acc=impAcc||''}renderImp();return}
 });
 $('imp').addEventListener('change',e=>{const row=e.target.closest('[data-imp]');if(!row)return;const x=IMP[+row.dataset.imp];
   if(e.target.hasAttribute('data-impd')){if(e.target.value){x.d=e.target.value;x.dup=S.tx.some(y=>y.d===x.d&&y.a===x.a&&y.t===x.t)}}
@@ -1498,6 +1516,8 @@ document.addEventListener('click',e=>{
   if(t.id==='budEdit'){budOpen=!budOpen;renderBook();return}
   if(t.dataset.budmv!==undefined){const vis=budVis(),i=vis.indexOf(t.dataset.budmv),j=i+(+t.dataset.d);if(i>=0&&j>=0&&j<vis.length){[vis[i],vis[j]]=[vis[j],vis[i]];setBudOrder(vis)}return}
   if(t.dataset.trdel!==undefined){S.trNames.splice(+t.dataset.trdel,1);save();renderSet();return}
+  if(t.dataset.indel!==undefined){S.inNames.splice(+t.dataset.indel,1);save();renderSet();return}
+  if(t.id==='inNameAdd'){const v=$('inNameIn').value.trim();if(v&&!S.inNames.includes(v)){S.inNames.push(v);save()}$('inNameIn').value='';renderSet();return}
   if(t.id==='trNameAdd'){const v=$('trNameIn').value.trim();if(v&&!S.trNames.includes(v)){S.trNames.push(v);save()}$('trNameIn').value='';renderSet();return}
   if(t.id==='accFOff'){listAll=!listAll;syncSlide(true);return}
   if(t.dataset.dot!==undefined){goSlide(+t.dataset.dot);return}
