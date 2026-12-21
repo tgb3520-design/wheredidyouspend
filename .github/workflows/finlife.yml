@@ -1,0 +1,42 @@
+# 금감원 예금·적금 상품 정보를 하루 한 번 받아 public/finlife.json 으로 올리고 배포 (한국 시간 새벽 5시쯤)
+name: finlife
+on:
+  schedule:
+    - cron: '43 19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  checks: write
+concurrency: finlife
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node finlife.mjs
+        working-directory: server
+        env:
+          FINLIFE_KEY: ${{ secrets.FINLIFE_KEY }}
+      - id: diff
+        run: |
+          if git diff --quiet -- public/finlife.json && git ls-files --error-unmatch public/finlife.json >/dev/null 2>&1; then echo "changed=0" >> "$GITHUB_OUTPUT"; else echo "changed=1" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.diff.outputs.changed == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/finlife.json
+          git commit -m "금감원 상품 정보 갱신"
+          git pull --rebase -q origin main
+          git push
+      # 봇이 올린 커밋으로는 배포 워크플로가 돌지 않아서 여기서 직접 배포
+      - if: steps.diff.outputs.changed == '1'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_WHERE_DID_YOU_SPEND_YOUR_MONEY }}
+          channelId: live
+          projectId: where-did-you-spend-your-money
