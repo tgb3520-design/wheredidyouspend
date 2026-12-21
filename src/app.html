@@ -158,6 +158,7 @@ button.mini{min-height:32px;font-size:12px;padding:0 10px;font-weight:500;border
 button.fold{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;padding:0;min-height:52px;background:transparent;font-size:15px;font-weight:700;text-align:left}
 button.fold .chev{color:var(--mut);transition:transform .15s}button.fold[aria-expanded=true] .chev{transform:rotate(90deg)}
 button.fold small{font-weight:400;color:var(--mut);font-size:12px;margin-left:8px}
+.hrow{display:flex;gap:8px}.hrow input{flex:1;min-width:0;font-size:13px;color:var(--mut)}.hsteps{margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.65}.hsteps li{margin:2px 0}.hsteps code,#hookSec label code{font-size:13px;background:var(--soft);padding:1px 5px;border-radius:6px}.hm{padding:8px 0;border-bottom:1px solid var(--line)}.hmt{font-size:13px;word-break:break-all;margin-top:2px}
 details.dt{margin:4px 0 0}details.dt summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mut);font-size:14px;list-style:none}
 details.dt summary::-webkit-details-marker{display:none}details.dt summary::after{content:"›";margin-left:6px;transition:transform .15s}details.dt[open] summary::after{transform:rotate(90deg)}
 .srch{margin:4px 0 6px}.srch input{background:var(--card);border-color:transparent;border-radius:14px;min-height:46px}
@@ -362,6 +363,37 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
         <label class="chk"><input type="checkbox" data-pp="weekly"> 주간 요약 <span class="note" style="margin:0 0 0 auto">일요일 밤 9시</span></label>
         <div class="tools" style="margin-top:10px"><button id="pushOff" class="ghost">이 기기 알림 끄기</button></div>
         <p class="note" style="margin:8px 0 0">알림은 정해진 시간보다 10~30분 늦게 올 수 있어요.</p>
+      </div>
+    </section>
+    <section id="hookSec">
+      <h2>결제 알림 자동 기록</h2>
+      <p class="note" id="hookState" style="margin-top:0"></p>
+      <button id="hookMake" class="red" style="width:100%" hidden>연결 키 만들기</button>
+      <div id="hookOn" hidden>
+        <div style="margin:4px 0 2px"><label for="hookUrl" style="display:block;margin-bottom:6px">단축어에 넣을 주소</label>
+          <div class="hrow"><input id="hookUrl" readonly><button id="hookCopy">복사</button></div>
+          <p class="note" style="margin:6px 0 0">연결 키가 들어 있어서 이 주소만 있으면 누구나 내역을 넣을 수 있어요. 남에게 보여 주지 마세요.</p></div>
+        <details class="dt"><summary>단축어 만드는 법</summary>
+          <ol class="hsteps">
+            <li>단축어 앱 → 아래 <b>자동화</b> → 오른쪽 위 <b>+</b> → <b>알림</b>을 골라요.</li>
+            <li>앱에서 <b>현대카드, iM뱅크, 토스</b>를 골라요. 다른 카드·은행 앱도 같이 골라도 돼요. 아래쪽 <b>즉시 실행</b>을 켜요.</li>
+            <li><b>새로운 빈 단축어</b> → <b>URL 내용 가져오기</b> 동작을 넣고, URL 자리에 위 주소를 붙여 넣어요.</li>
+            <li>동작의 화살표(›)를 눌러 펼친 뒤 방법은 <b>POST</b>, 요청 본문은 <b>JSON</b>으로 바꿔요.</li>
+            <li><b>새로운 필드 추가 → 사전</b>, 키는 <code>fields</code>로 적어요.</li>
+            <li><code>fields</code> 안에 <b>사전</b> 3개를 추가하고 키를 <code>body</code>, <code>title</code>, <code>at</code>으로 적어요.</li>
+            <li>세 사전 안에 각각 <b>텍스트</b> 필드를 하나씩 넣고 키를 <code>stringValue</code>로 적어요. 값에는 변수를 넣어요.
+              <br><code>body</code> → 알림의 <b>본문</b> · <code>title</code> → 알림의 <b>제목</b> · <code>at</code> → <b>현재 날짜</b></li>
+            <li>완료를 누르면 끝이에요. 결제 뒤 앱을 열면 내역에 들어와 있어요.</li>
+          </ol>
+          <p class="note" style="margin:0 0 8px">카카오톡으로 오는 카드 알림도 받고 싶으면, 자동화를 하나 더 만들어 카카오톡을 고르고 <b>필터 추가 → 제목 → 다음을 포함 → 카드</b>로 걸러 주세요. 같은 결제가 두 번 오면 하나만 기록해요.</p>
+        </details>
+        <div class="field" style="margin-top:6px"><label for="hookAcc">입금을 넣을 계좌</label><select id="hookAcc"></select></div>
+        <details class="dt" id="hookMissBox" hidden><summary>읽지 못한 알림 <span id="hookMissN" style="margin-left:4px"></span>건</summary>
+          <p class="note" style="margin:0 0 6px">금액이나 결제 여부를 못 읽은 알림이에요. 문구가 이상하면 알려 주세요. 읽는 규칙을 고칠게요.</p>
+          <div id="hookMiss"></div>
+          <div class="tools" style="margin-top:8px"><button id="hookMissClear" class="ghost">목록 비우기</button></div>
+        </details>
+        <div class="tools" style="margin-top:10px"><button id="hookNew">연결 키 새로 만들기</button><button id="hookOff" class="ghost">자동 기록 끄기</button></div>
       </div>
     </section>
     <section id="syncSec">
@@ -985,6 +1017,7 @@ const MERCH=[[/칼국수|국밥|식당|김밥|치킨|피자|버거|맥도날드|
  [/택시|카카오T|버스|지하철|코레일|티머니|주유|SRT|고속/,['교통']],
  [/GS25|CU|세븐일레븐|이마트24|편의점|이마트|홈플러스|롯데마트|마트/,['장보기','생활비','식비']],
  [/통신|SKT|KT|LG U|유플러스|넷플릭스|유튜브|멜론|구독|보험|관리비/,['고정비']]];
+/*NOTI*/
 function guessCat(name,t){
   if(t==='in'){const c=S.cats.in;return /월급|급여/.test(name)&&c.includes('월급')?'월급':(c.includes('기타 수입')?'기타 수입':c[0])}
   for(const [re,cands] of MERCH)if(re.test(name)){const c=cands.find(x=>S.cats.out.includes(x));if(c)return c}
@@ -1611,7 +1644,7 @@ function fbPush(){
 function applyRemote(d){
   try{const n=JSON.parse(d.json);if(!n.plans||!n.plans.length)return;applyingRemote=true;
     // 지금 기간을 보고 있었다면, 계정 데이터의 기준일로 '지금 기간'을 다시 계산 (기기 기본값 1일로 잡힌 기간이 남지 않게)
-    const wasCur=month===periodOf(today());S=migrate(n);if(wasCur)month=periodOf(today());S.updatedAt=d.at;try{localStorage.setItem('wolgeup',JSON.stringify(S))}catch(e){}render();applyingRemote=false;hdr('동기화됨')}catch(e){applyingRemote=false}
+    const wasCur=month===periodOf(today());S=migrate(n);if(wasCur)month=periodOf(today());S.updatedAt=d.at;try{localStorage.setItem('wolgeup',JSON.stringify(S))}catch(e){}render();applyingRemote=false;hdr('동기화됨');renderHook()}catch(e){applyingRemote=false}
 }
 const localHasData=()=>S.tx.length>0||S.plans.some(p=>p.gross||p.net||p.items.some(i=>i.a));
 const busy=()=>!!E||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
@@ -1680,6 +1713,7 @@ function renderPush(){
   const can=pushOK()&&!(isIOS()&&!standalone())&&fbUser&&FCM_VAPID&&Notification.permission!=='denied';
   $('pushOn').hidden=!can||mine;$('pushPrefs').hidden=!mine;
   if(mine){const pr=P.prefs||{};document.querySelectorAll('[data-pp]').forEach(c=>c.checked=pr[c.dataset.pp]!==false)}
+  renderHook();
 }
 async function pushToken(){
   const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
@@ -1705,6 +1739,7 @@ function pushDisable(){if(S.push&&S.push.tokens)S.push.tokens=S.push.tokens.filt
 async function pushRefresh(){try{if(!fbUser||!FCM_VAPID||!pushOK()||Notification.permission!=='granted'||!myToken)return;const tk=await pushToken();if(tk&&(tk!==myToken||!(S.push&&S.push.tokens||[]).some(t=>t.t===tk))){keepToken(tk);save()}}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pushOn')pushEnable();else if(b.id==='pushOff')pushDisable()});
 document.addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.pp&&S.push){S.push.prefs=S.push.prefs||{};S.push.prefs[c.dataset.pp]=c.checked;save()}});
+/*HOOK*/
 async function fbInit(){
   if(!FB_CONFIG){renderSync();hideSplash();return}
   try{

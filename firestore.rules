@@ -1,0 +1,28 @@
+rules_version = '2';
+// 어따썼니 Firestore 보안 규칙 — main에 올라오면 .github/workflows/rules-deploy.yml 이 적용한다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 내 데이터 (가계부 전체 JSON) — 나만 읽고 쓴다
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // 결제 알림 자동 기록: 연결 키 문서는 만든 사람만 만들고 지운다
+    match /hooks/{key} {
+      allow create: if request.auth != null && key.size() >= 24
+                    && request.resource.data.uid == request.auth.uid;
+      allow get, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      // 단축어는 로그인 없이 키만 알고 '추가'만 할 수 있다. 읽기·지우기는 키 주인만.
+      match /n/{id} {
+        allow create: if exists(/databases/$(database)/documents/hooks/$(key))
+                      && request.resource.data.keys().hasOnly(['title', 'body', 'app', 'at'])
+                      && (!('body' in request.resource.data) || (request.resource.data.body is string && request.resource.data.body.size() <= 2000))
+                      && (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 300))
+                      && (!('app' in request.resource.data) || (request.resource.data.app is string && request.resource.data.app.size() <= 100))
+                      && (!('at' in request.resource.data) || (request.resource.data.at is string && request.resource.data.at.size() <= 100));
+        allow read, delete: if request.auth != null
+                            && get(/databases/$(database)/documents/hooks/$(key)).data.uid == request.auth.uid;
+      }
+    }
+    // 그 밖(pushlog 등)은 서버(관리자 키)만
+  }
+}
