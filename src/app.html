@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="어따썼니">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=8">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=9">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-512.png?v=8">
+<link rel="icon" type="image/png" href="icon-512.png?v=9">
 <title>어따썼니</title>
 <meta name="theme-color" content="#F3F6FD">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,8 +28,9 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:break-word}
-#splash{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,var(--g1),var(--g2));transition:opacity .35s ease,visibility .35s}
-#splash img{margin-top:calc(-2 * var(--splY,0px));width:112px;height:112px;border-radius:26px;box-shadow:0 18px 40px rgba(47,79,184,.28);animation:pop .55s cubic-bezier(.2,.9,.3,1.25) both}
+#splash{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 30% 15%,#FFF6F8 0%,#FFE1E8 55%,#F7C3D0 100%);transition:opacity .35s ease,visibility .35s}
+#splash img{margin-top:calc(-2 * var(--splY,0px));width:148px;height:148px;border-radius:34px;box-shadow:0 18px 40px rgba(176,70,100,.25);animation:pop .55s cubic-bezier(.2,.9,.3,1.25) both,bob 1.6s ease-in-out .55s infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
 #splash.out{opacity:0;visibility:hidden}#splash.out img{transform:scale(1.06);transition:transform .35s}
 @keyframes pop{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#splash img{animation:none}}
@@ -269,7 +270,7 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><script>try{if(matchMedia("(display-mode: standalone)").matches||navigator.standalone){var o=Math.max(0,screen.height-innerHeight);document.getElementById("splash").style.setProperty("--splY",(o/2)+"px")}}catch(e){}</script><img src="icon-512.png" alt="" width="112" height="112"></div>
+<div id="splash" aria-hidden="true"><script>try{if(matchMedia("(display-mode: standalone)").matches||navigator.standalone){var o=Math.max(0,screen.height-innerHeight);document.getElementById("splash").style.setProperty("--splY",(o/2)+"px")}}catch(e){}</script><img src="icon-512.png?v=9" alt="" width="148" height="148"></div>
 <div class="wrap">
   <header><span class="brand">어따썼니</span><span class="sync" id="sync"></span></header>
   <h1 id="ttl" hidden>가계부</h1>
