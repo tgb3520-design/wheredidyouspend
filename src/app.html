@@ -27,7 +27,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:break-word}
 #splash{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,var(--g1),var(--g2));transition:opacity .35s ease,visibility .35s}
 #splash img{margin-top:calc(-2 * var(--splY,0px));width:112px;height:112px;border-radius:26px;box-shadow:0 18px 40px rgba(47,79,184,.28);animation:pop .55s cubic-bezier(.2,.9,.3,1.25) both}
 #splash.out{opacity:0;visibility:hidden}#splash.out img{transform:scale(1.06);transition:transform .35s}
@@ -159,6 +159,18 @@ button.fold{width:100%;display:flex;justify-content:space-between;align-items:ce
 button.fold .chev{color:var(--mut);transition:transform .15s}button.fold[aria-expanded=true] .chev{transform:rotate(90deg)}
 button.fold small{font-weight:400;color:var(--mut);font-size:12px;margin-left:8px}
 .hrow{display:flex;gap:8px}.hrow input{flex:1;min-width:0;font-size:13px;color:var(--mut)}.hsteps{margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.65}.hsteps li{margin:2px 0}.hsteps code,#hookSec label code{font-size:13px;background:var(--soft);padding:1px 5px;border-radius:6px}.hm{padding:8px 0;border-bottom:1px solid var(--line)}.hmt{font-size:13px;word-break:break-all;margin-top:2px}
+#rateBook h2 .rdd{font-size:12px;font-weight:500;color:var(--mut);margin-left:auto}#rateBook h2 .rdd.urg{color:var(--warn);font-weight:700}
+.rp+.rp{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.rph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;border:0;background:none;padding:0;min-height:36px;text-align:left;color:var(--ink)}
+.rpn{font-weight:700;font-size:15px}.rps{font-size:13px;color:var(--sub);white-space:nowrap}
+.rbar{display:flex;gap:4px;margin:2px 0 8px}.rbar i{flex:1;height:6px;border-radius:3px;background:var(--soft)}.rbar i.on{background:var(--acc)}
+.rcs{display:flex;flex-direction:column}.rc{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:8px;align-items:start;padding:6px 0;font-size:14px;cursor:pointer}
+.rc input{width:20px;height:20px;min-height:0;margin:1px 0 0;accent-color:var(--acc)}.rc .rdot{width:10px;height:10px;border-radius:50%;border:2px solid var(--mut);margin:5px 0 0 4px}.rc.on .rdot{background:var(--acc);border-color:var(--acc)}
+.rc .rct{color:var(--ink)}.rc.on .rct{color:var(--sub)}.rc .rch{grid-column:2;font-size:12px;color:var(--mut)}.rc:not(.on) .rch{color:var(--warn)}
+.rpr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rres{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;border-radius:14px;background:var(--soft2);border:1px solid var(--line);min-height:56px;color:var(--ink)}
+.rce{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}.rcer{display:flex;gap:6px;align-items:flex-start}.rcer textarea{flex:1;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);color:var(--ink);resize:vertical;min-height:0;height:auto;line-height:1.4}
+.rceg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.rceg label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}.rceg label.wide{grid-column:1/-1}.rceh{margin:6px 0 0;font-size:12px}
 details.dt{margin:4px 0 0}details.dt summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mut);font-size:14px;list-style:none}
 details.dt summary::-webkit-details-marker{display:none}details.dt summary::after{content:"›";margin-left:6px;transition:transform .15s}details.dt[open] summary::after{transform:rotate(90deg)}
 .srch{margin:4px 0 6px}.srch input{background:var(--card);border-color:transparent;border-radius:14px;min-height:46px}
@@ -258,6 +270,10 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
   <div class="view" id="v-book">
     <div id="mnavSentinel"></div>
     <div class="mnav"><button id="mPrev" aria-label="이전 기간"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><b id="mLab"></b><button id="mNext" aria-label="다음 기간"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <section id="rateBook" hidden>
+      <h2>우대금리 챙기기 <span class="rdd" id="rateDday"></span></h2>
+      <div id="rateBookList"></div>
+    </section>
     <section>
       <h2>계좌별 현황 <button class="mini" id="budEdit">계좌 고르기</button></h2>
       <div id="budPickBook" hidden></div>
@@ -361,6 +377,7 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
         <label class="chk"><input type="checkbox" data-pp="remind"> 기록 리마인더 <span class="note" style="margin:0 0 0 auto">매일 밤 9시, 그날 기록이 없을 때</span></label>
         <label class="chk"><input type="checkbox" data-pp="budget"> 예산 경고 <span class="note" style="margin:0 0 0 auto">남은 돈 20% 이하 · 초과 · 주간 계획 초과</span></label>
         <label class="chk"><input type="checkbox" data-pp="weekly"> 주간 요약 <span class="note" style="margin:0 0 0 auto">일요일 밤 9시</span></label>
+        <label class="chk"><input type="checkbox" data-pp="rate"> 우대금리 조건 <span class="note" style="margin:0 0 0 auto">말일 5일 전, 못 채운 조건이 있을 때</span></label>
         <div class="tools" style="margin-top:10px"><button id="pushOff" class="ghost">이 기기 알림 끄기</button></div>
         <p class="note" style="margin:8px 0 0">알림은 정해진 시간보다 10~30분 늦게 올 수 있어요.</p>
       </div>
@@ -394,6 +411,17 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
           <div class="tools" style="margin-top:8px"><button id="hookMissClear" class="ghost">목록 비우기</button></div>
         </details>
         <div class="tools" style="margin-top:10px"><button id="hookNew">연결 키 새로 만들기</button><button id="hookOff" class="ghost">자동 기록 끄기</button></div>
+      </div>
+    </section>
+    <section id="rateSec">
+      <h2>우대금리 챙기기</h2>
+      <p class="note" style="margin-top:0">적금·예금 우대 조건을 달마다 챙겨 줘요. 카드 실적, 입금, 자동이체는 결제 알림으로 들어온 내역으로 세고, 나머지는 직접 체크해요. 기준은 1일~말일이고, 못 채운 조건이 있으면 말일 5일 전에 알려 드려요.</p>
+      <label class="chk"><input type="checkbox" id="rateOn"> 우대금리 챙기기 쓰기</label>
+      <div id="rateOnBox" hidden>
+        <div id="rateProds"></div>
+        <div class="tools"><button id="rateFind">공시 상품에서 찾기</button><button id="rateShotBtn">캡처로 넣기</button><button id="rateNew" class="ghost">직접 입력</button></div>
+        <input type="file" id="rateFile" accept="image/*" hidden>
+        <p class="note" style="margin:0">상품 정보: 금융감독원 금융상품 한눈에 <span id="rateAt"></span></p>
       </div>
     </section>
     <section id="syncSec">
@@ -528,6 +556,31 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
     <div class="accrow" id="impAccRow" hidden><span>어느 계좌<br>캡처예요?</span><div class="accs" id="impAccs"></div></div>
     <button class="red save" id="impAdd" hidden>추가</button>
     <button class="ghost" id="impRetry" hidden style="border:0;color:var(--mut)">다른 캡처 고르기</button>
+  </div>
+</div>
+
+<div class="sheet" id="rateSheet" role="dialog" aria-modal="true" aria-labelledby="rateTtl">
+  <div class="in">
+    <div class="grab"></div>
+    <div class="shead"><b id="rateTtl" style="font-size:17px">우대금리</b><button class="x" id="rateClose" aria-label="닫기"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="rateFindBox" hidden>
+      <div class="srch" style="margin:0 0 8px"><input id="rateQ" type="search" placeholder="은행이나 상품 이름 (예: iM 적금, 토스)" aria-label="상품 검색"></div>
+      <p class="note" id="rateFindMsg" style="margin:0 0 8px"></p>
+      <div id="rateResults"></div>
+    </div>
+    <div id="rateShotBox" hidden><p class="note" id="rateShotMsg"></p></div>
+    <div id="rateEditBox" hidden>
+      <div class="field"><label for="rpName">상품 이름</label><input id="rpName"></div>
+      <div class="field"><label for="rpBank">은행</label><input id="rpBank"></div>
+      <div class="field"><label for="rpBase">기본 금리 (%)</label><input id="rpBase" inputmode="decimal"></div>
+      <div class="field"><label for="rpMax">최고 금리 (%)</label><input id="rpMax" inputmode="decimal"></div>
+      <details class="dt" id="rateRaw"><summary>은행이 적은 우대조건 원문</summary><p class="note" id="rateRawTxt" style="white-space:pre-line"></p></details>
+      <p class="note" style="margin:10px 0 6px"><b style="color:var(--ink)">우대 조건</b> · 원문을 보고 앱이 나눠 봤어요. 종류와 금액이 맞는지 확인해 주세요.</p>
+      <div id="rateConds"></div>
+      <button class="add" id="rateAddCond">+ 조건 추가</button>
+      <button class="red save" id="rateSave">저장</button>
+      <button class="ghost" id="rateDel" style="border:0;color:var(--mut)">이 상품 빼기</button>
+    </div>
   </div>
 </div>
 
@@ -1502,6 +1555,7 @@ function saveSheet(){
 
 /* ---------- 공통 ---------- */
 function render(){
+  try{renderRate()}catch(e){console.warn(e)}
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
   document.querySelectorAll('nav.bt button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   $('ttl').textContent={book:'가계부',stat:'통계',plan:'월급 나누기',set:'설정'}[view];$('ttl').hidden=view==='book'||view==='stat';
@@ -1740,6 +1794,7 @@ async function pushRefresh(){try{if(!fbUser||!FCM_VAPID||!pushOK()||Notification
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pushOn')pushEnable();else if(b.id==='pushOff')pushDisable()});
 document.addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.pp&&S.push){S.push.prefs=S.push.prefs||{};S.push.prefs[c.dataset.pp]=c.checked;save()}});
 /*HOOK*/
+/*RATE*/
 async function fbInit(){
   if(!FB_CONFIG){renderSync();hideSplash();return}
   try{

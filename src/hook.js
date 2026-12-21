@@ -38,7 +38,8 @@ async function hookDrain(){
       const twin=[...S.tx,...add].find(t=>t.a===r.a&&t.d===r.d&&((t.nAt&&Math.abs(t.nAt-r.at)<5*60e3)||normNm(t.memo)===normNm(r.memo)&&t.src==='noti'));
       if(twin)continue;
       let t=r.kind==='in'?'in':'out',cat;
-      const x={id:uid(),d:r.d,t,a:r.a,memo:r.memo,src:'noti',nid:it.id,nAt:r.at};
+      const x={id:uid(),d:r.d,t,a:r.a,memo:r.memo,src:'noti',nid:it.id,nAt:r.at,via:String(it.data.app||it.data.title||'').slice(0,40)};
+      if(/자동\s*이체/.test(hookText(it.data)))x.ap=true;
       if(t==='in'){const g=trGuess(x,null);if(g&&!g.keep){x.t='tr';x.cat='이체';if(g.acc)x.acc=g.acc;if(g.dup)continue}else x.cat=guessCat(x.memo,'in')}
       else if(r.send&&nameIn(normNm(x.memo),S.trNames)){x.t='tr';x.cat='이체'}
       else x.cat=guessCat(x.memo,'out');

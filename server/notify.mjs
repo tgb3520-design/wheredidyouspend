@@ -32,6 +32,13 @@ function plan(S, log) {
   } else if (pr.remind !== false && hour >= 21 && log.remind !== day && !recToday) {
     out.push({ title: '오늘 쓴 돈, 기록했어요?', body: '아직 오늘 기록이 없어요. 잊기 전에 적어 두세요.', tag: 'remind', mark: { remind: day } });
   }
+  // 우대금리: 말일 5일 전부터, 이번 달 못 채운 조건이 있으면 달마다 한 번 (상태는 앱이 S.rateStat 에 남김)
+  const rs = S.rateStat, ym = day.slice(0, 7);
+  if (pr.rate !== false && S.rate && S.rate.on && rs && rs.ym === ym && (rs.unmet || []).length && hour >= 9 && log.rate !== ym) {
+    const last = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate(), left = last - +day.slice(8, 10);
+    if (left <= 5) out.push({ title: left ? `우대금리 조건, 말일까지 ${left}일 남았어요` : '오늘이 우대금리 조건 마지막 날이에요',
+      body: rs.unmet.slice(0, 3).join('\n') + (rs.unmet.length > 3 ? `\n외 ${rs.unmet.length - 3}개` : ''), tag: 'rate', mark: { rate: ym } });
+  }
   // 예산 경고 (언제든, 기간·계좌·단계마다 한 번)
   if (pr.budget !== false && fresh && hour >= 9) {
     const sent = new Set(log.budget || []);
