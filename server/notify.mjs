@@ -17,26 +17,26 @@ const daysLeft = pe => Math.round((new Date(pe + 'T00:00Z') - new Date(day + 'T0
 
 function plan(S, log) {
   const P = S.push, pr = P.prefs || {}, sn = P.snap, out = [];
-  if (TEST) return [{ title: '어따썼니 테스트 알림', body: '알림이 잘 와요! 이제 기록 리마인더와 예산 경고를 받을 수 있어요.', tag: 'test' }];
+  if (TEST) return [{ title: '꿀꿀! 알림 잘 온다', body: '이제 기록 잊으면 꿀꿀이가 챙겨 줄게. 예산 넘을 것 같아도 말해 줄게.', tag: 'test' }];
   if (!sn) return out;
   const fresh = sn.pe >= day && sn.ps <= day;            // 스냅샷이 지금 기간 것인지
   const recToday = sn.lastRec === day;
   // 주간 요약 (일요일 밤 9시 이후, 하루 한 번) — 그날 기록 리마인더도 같이 담는다
   if (pr.weekly !== false && dow === 0 && hour >= 21 && log.weekly !== day) {
     const thisWeek = sn.ws <= day && sn.we >= day;
-    let body = thisWeek ? `이번 주 지출 ${won(sn.weekOut)}원` : '이번 주엔 기록이 없었어요.';
+    let body = thisWeek ? `이번 주 ${won(sn.weekOut)}원 썼다` : '이번 주엔 적은 게 하나도 없네?';
     if (thisWeek && sn.main && sn.main.plan) body += ` · ${sn.main.n} 계획의 ${Math.round(sn.main.used / sn.main.plan * 100)}%`;
     if (fresh) { const l = sn.acc.filter(a => a.b > 0).slice(0, 3).map(a => a.b - a.u >= 0 ? `${a.n} ${won(a.b - a.u)}원 남음` : `${a.n} ${won(a.u - a.b)}원 초과`); if (l.length) body += '\n' + l.join(' · '); }
-    if (!recToday && pr.remind !== false) body += '\n오늘 기록도 잊지 마세요.';
-    out.push({ title: '이번 주 어따썼니 요약', body, tag: 'weekly', mark: { weekly: day, remind: day } });
+    if (!recToday && pr.remind !== false) body += '\n오늘 쓴 것도 잊지 말고 적자.';
+    out.push({ title: '이번 주 꿀꿀이 성적표', body, tag: 'weekly', mark: { weekly: day, remind: day } });
   } else if (pr.remind !== false && hour >= 21 && log.remind !== day && !recToday) {
-    out.push({ title: '오늘 쓴 돈, 기록했어요?', body: '아직 오늘 기록이 없어요. 잊기 전에 적어 두세요.', tag: 'remind', mark: { remind: day } });
+    out.push({ title: '오늘 쓴 돈, 적었니?', body: '아직 오늘 적은 게 없다. 꿀꿀이가 기다린다, 잊기 전에 적자.', tag: 'remind', mark: { remind: day } });
   }
   // 우대금리: 말일 5일 전부터, 이번 달 못 채운 조건이 있으면 달마다 한 번 (상태는 앱이 S.rateStat 에 남김)
   const rs = S.rateStat, ym = day.slice(0, 7);
   if (pr.rate !== false && S.rate && S.rate.on && rs && rs.ym === ym && (rs.unmet || []).length && hour >= 9 && log.rate !== ym) {
     const last = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate(), left = last - +day.slice(8, 10);
-    if (left <= 5) out.push({ title: left ? `우대금리 조건, 말일까지 ${left}일 남았어요` : '오늘이 우대금리 조건 마지막 날이에요',
+    if (left <= 5) out.push({ title: left ? `우대금리 조건, 말일까지 ${left}일 남았다` : '오늘이 우대금리 조건 마지막 날이다',
       body: rs.unmet.slice(0, 3).join('\n') + (rs.unmet.length > 3 ? `\n외 ${rs.unmet.length - 3}개` : ''), tag: 'rate', mark: { rate: ym } });
   }
   // 예산 경고 (언제든, 기간·계좌·단계마다 한 번)
@@ -49,17 +49,17 @@ function plan(S, log) {
       const k = `${sn.period}|${a.n}|${lv}`;
       if (sent.has(k) || (lv === 'low' && sent.has(`${sn.period}|${a.n}|over`))) continue;
       out.push(lv === 'over'
-        ? { title: `${a.n} 예산을 넘었어요`, body: `${won(-left)}원 초과 · 기간 끝까지 ${daysLeft(sn.pe)}일 남았어요.`, tag: 'b-' + a.n, key: k }
-        : { title: `${a.n} 남은 돈이 20% 아래예요`, body: `남은 돈 ${won(left)}원 · 기간 끝까지 ${daysLeft(sn.pe)}일, 하루 ${won(left / daysLeft(sn.pe))}원 정도예요.`, tag: 'b-' + a.n, key: k });
+        ? { title: `${a.n} 예산 넘었다`, body: `${won(-left)}원 넘었어. 월급날까지 ${daysLeft(sn.pe)}일, 꿀꿀이랑 아껴 보자.`, tag: 'b-' + a.n, key: k }
+        : { title: `${a.n} 20%도 안 남았다`, body: `${won(left)}원 남았어. ${daysLeft(sn.pe)}일 동안 하루 ${won(left / daysLeft(sn.pe))}원씩만 쓰자.`, tag: 'b-' + a.n, key: k });
     }
     if (sn.main && sn.main.plan && sn.main.used > sn.main.plan && sn.ws <= day && sn.we >= day) {
       const k = `${sn.ws}|week|${sn.main.n}`;
-      if (!sent.has(k)) out.push({ title: '이번 주 계획을 넘었어요', body: `${sn.main.n} 이번 주 ${won(sn.main.used)}원 / 계획 ${won(sn.main.plan)}원`, tag: 'week', key: k });
+      if (!sent.has(k)) out.push({ title: '이번 주 계획 넘었다', body: `${sn.main.n} 이번 주 ${won(sn.main.used)}원 / 계획 ${won(sn.main.plan)}원. 꿀꿀이 홀쭉해졌어.`, tag: 'week', key: k });
     }
   }
   // 예산 경고가 여러 개면 알림 하나로 묶는다
   const bud = out.filter(m => m.key), rest = out.filter(m => !m.key);
-  if (bud.length > 1) rest.push({ title: `예산 알림 ${bud.length}건`, body: bud.map(m => '· ' + m.title).join('\n'), tag: 'budget', keys: bud.map(m => m.key) });
+  if (bud.length > 1) rest.push({ title: `꿀꿀이 예산 잔소리 ${bud.length}건`, body: bud.map(m => '· ' + m.title).join('\n'), tag: 'budget', keys: bud.map(m => m.key) });
   else rest.push(...bud);
   return rest;
 }

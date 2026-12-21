@@ -48,7 +48,7 @@ async function hookDrain(){
     if(miss.length){S.hookMiss=[...miss,...(S.hookMiss||[])].slice(0,20)}
     if(add.length||gone.length||miss.length){
       const ids=new Set(gone.map(t=>t.id));S.tx=S.tx.filter(t=>!ids.has(t.id));S.tx.push(...add);save();render();
-      const msg=[add.length?`결제 알림으로 ${add.length}건을 기록했어요`:'',gone.length?`취소된 ${gone.length}건을 지웠어요`:''].filter(Boolean).join(' · ');
+      const msg=[add.length?`꿀꿀이가 결제 알림 ${add.length}건 받아 적었어`:'',gone.length?`취소된 ${gone.length}건은 지웠어`:''].filter(Boolean).join(' · ');
       if(msg)toast(msg,()=>{const a=new Set(add.map(t=>t.id));S.tx=S.tx.filter(t=>!a.has(t.id));S.tx.push(...gone);save();render()});
     }
     // 내역으로 옮긴(또는 버린) 원본 알림은 지운다

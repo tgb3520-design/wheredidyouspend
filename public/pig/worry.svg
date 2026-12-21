@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <radialGradient id="pwoSkin" cx="40%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#FFE8E6"/><stop offset=".45" stop-color="#FDC3C8"/><stop offset=".85" stop-color="#F3A2AE"/><stop offset="1" stop-color="#E98E9E"/>
+    </radialGradient>
+    <radialGradient id="pwoBody" cx="45%" cy="25%" r="85%">
+      <stop offset="0" stop-color="#FFD8DA"/><stop offset=".6" stop-color="#F6AFB9"/><stop offset="1" stop-color="#E58A9B"/>
+    </radialGradient>
+    <radialGradient id="pwoSnout" cx="45%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#FFD0DB"/><stop offset=".7" stop-color="#F6A2B7"/><stop offset="1" stop-color="#EA8DA5"/>
+    </radialGradient>
+    <radialGradient id="pwoEar" cx="50%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#FFC9D6"/><stop offset="1" stop-color="#EE8DA6"/>
+    </radialGradient>
+    <radialGradient id="pwoBlush" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FF7A98" stop-opacity=".5"/><stop offset="1" stop-color="#FF7A98" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pwoCoin" cx="35%" cy="28%" r="80%">
+      <stop offset="0" stop-color="#FFF4C2"/><stop offset=".45" stop-color="#FFD45C"/><stop offset="1" stop-color="#DFA21E"/>
+    </radialGradient>
+    <radialGradient id="pwoShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#B85A78" stop-opacity=".28"/><stop offset="1" stop-color="#B85A78" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pwoShade" cx="62%" cy="78%" r="60%">
+      <stop offset="0" stop-color="#C9607E" stop-opacity=".28"/><stop offset="1" stop-color="#C9607E" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="pwoTex" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="2.6" numOctaves="1" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 .96  0 0 0 0 .97  0 0 0 .5 -.2" result="nc"/>
+      <feGaussianBlur in="nc" stdDeviation=".35" result="nb"/>
+      <feComposite in="nb" in2="SourceGraphic" operator="in" result="ni"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="ni"/></feMerge>
+    </filter>
+    <filter id="pwoFuzz" x="-12%" y="-12%" width="124%" height="124%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.4 1.1" numOctaves="2" seed="5" result="t"/>
+      <feDisplacementMap in="SourceGraphic" in2="t" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation=".45"/>
+    </filter>
+    <filter id="pwoSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="pwoSoft2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+    <clipPath id="pwoHeadClip"><path d="M120 44c54 0 88 28 88 68 0 40-34 66-88 66s-88-26-88-66c0-40 34-68 88-68z"/></clipPath>
+    <clipPath id="pwoBodyClip"><path d="M64 202c-4-30 18-50 56-50s60 20 56 50c-2 11-20 16-56 16s-54-5-56-16z"/></clipPath>
+  </defs>
+  <ellipse cx="120" cy="222" rx="74" ry="10" fill="url(#pwoShadow)"/>
+  <g filter="url(#pwoFuzz)" opacity=".9" fill="#FCD3DA" stroke="#FFE4E8" stroke-width="5" stroke-linejoin="round">
+    <path d="M64 202c-4-30 18-50 56-50s60 20 56 50c-2 11-20 16-56 16s-54-5-56-16z"/><path d="M46 78c-12-18-8-40 8-44 16-4 34 12 38 28-14 6-30 10-46 16z"/><path d="M194 78c12-18 8-40-8-44-16-4-34 12-38 28 14 6 30 10 46 16z"/><path d="M120 44c54 0 88 28 88 68 0 40-34 66-88 66s-88-26-88-66c0-40 34-68 88-68z"/>
+    <ellipse cx="92" cy="214" rx="17" ry="9"/><ellipse cx="148" cy="214" rx="17" ry="9"/>
+  </g>
+  <g filter="url(#pwoTex)">
+    <path d="M64 202c-4-30 18-50 56-50s60 20 56 50c-2 11-20 16-56 16s-54-5-56-16z" fill="url(#pwoBody)"/>
+    <g clip-path="url(#pwoBodyClip)"><ellipse cx="140" cy="214" rx="50" ry="26" fill="url(#pwoShade)"/></g>
+    <ellipse cx="92" cy="214" rx="17" ry="9" fill="#EE93AB"/><ellipse cx="148" cy="214" rx="17" ry="9" fill="#EE93AB"/>
+    <ellipse cx="88" cy="211" rx="6" ry="2.5" fill="#FFFFFF" opacity=".35"/>
+    <path d="M172 190c8-4 15 0 14 6-1 5-8 6-10 2-1-3 2-5 4-4" fill="none" stroke="#EE93AB" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M46 78c-12-18-8-40 8-44 16-4 34 12 38 28-14 6-30 10-46 16z" fill="url(#pwoEar)"/>
+    <path d="M60 66c-3-10 2-20 8-20 7 0 16 8 19 15" fill="#FFADC0" opacity=".65" filter="url(#pwoSoft2)"/>
+    <path d="M194 78c12-18 8-40-8-44-16-4-34 12-38 28 14 6 30 10 46 16z" fill="url(#pwoEar)"/>
+    <path d="M180 66c3-10-2-20-8-20-7 0-16 8-19 15" fill="#FFADC0" opacity=".65" filter="url(#pwoSoft2)"/>
+    <path d="M120 44c54 0 88 28 88 68 0 40-34 66-88 66s-88-26-88-66c0-40 34-68 88-68z" fill="url(#pwoSkin)"/>
+    <g clip-path="url(#pwoHeadClip)">
+      <ellipse cx="146" cy="168" rx="80" ry="40" fill="url(#pwoShade)"/>
+      <path d="M120 44c54 0 88 28 88 68 0 40-34 66-88 66s-88-26-88-66c0-40 34-68 88-68z" fill="none" stroke="#FFFFFF" stroke-width="10" opacity=".55" filter="url(#pwoSoft)"/>
+    </g>
+    <ellipse cx="94" cy="64" rx="30" ry="13" fill="#FFFFFF" opacity=".55" filter="url(#pwoSoft)" transform="rotate(-14 94 64)"/>
+    <ellipse cx="88" cy="62" rx="10" ry="4" fill="#FFFFFF" opacity=".6" filter="url(#pwoSoft2)" transform="rotate(-14 88 62)"/>
+    <rect x="106" y="47" width="28" height="7" rx="3.5" fill="#D9799A"/>
+    <rect x="108" y="53" width="24" height="2" rx="1" fill="#FFFFFF" opacity=".45"/>
+    <ellipse cx="78" cy="130" rx="20" ry="12" fill="url(#pwoBlush)"/>
+    <ellipse cx="162" cy="130" rx="20" ry="12" fill="url(#pwoBlush)"/>
+    <ellipse cx="120" cy="130" rx="22" ry="15.5" fill="url(#pwoSnout)"/>
+  </g>
+    <ellipse cx="88" cy="110" rx="5.4" ry="6.4" fill="#3A2230"/>
+    <ellipse cx="152" cy="110" rx="5.4" ry="6.4" fill="#3A2230"/>
+    <circle cx="86.3" cy="107.7" r="1.9" fill="#FFFFFF"/>
+    <circle cx="150.3" cy="107.7" r="1.9" fill="#FFFFFF"/>
+    <path d="M79 100l13-4M161 100l-13-4" stroke="#7A3A55" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M196 70c-5 8-5 13 0 14s5-6 0-14z" fill="#9CCBF5"/><ellipse cx="194.5" cy="79" rx="1.3" ry="2.2" fill="#FFFFFF" opacity=".8"/>
+    <ellipse cx="112" cy="131" rx="3.8" ry="5.2" fill="#C85D7F"/><ellipse cx="128" cy="131" rx="3.8" ry="5.2" fill="#C85D7F"/>
+    <ellipse cx="114" cy="122" rx="9" ry="3.2" fill="#FFFFFF" opacity=".55" filter="url(#pwoSoft2)"/>
+    <path d="M111 152q2.25-3 4.5 0t4.5 0 4.5 0 4.5 0" stroke="#9A4563" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="120" cy="180" r="19" fill="#D69A17"/>
+    <circle cx="120" cy="178" r="19" fill="url(#pwoCoin)"/>
+    <circle cx="120" cy="178" r="13.5" fill="none" stroke="#EDB733" stroke-width="2.2"/>
+    <path d="M112.5 170.5l3 15 4.5-11 4.5 11 3-15M110.5 177h19" stroke="#B37806" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="112" cy="168" rx="6" ry="2.6" fill="#FFFFFF" opacity=".75" filter="url(#pwoSoft2)" transform="rotate(-30 112 168)"/>
+    <g filter="url(#pwoTex)"><ellipse cx="100" cy="182" rx="11" ry="9" fill="#F7B3BE"/><ellipse cx="140" cy="182" rx="11" ry="9" fill="#F7B3BE"/></g>
+    <ellipse cx="97" cy="179" rx="4" ry="2" fill="#FFFFFF" opacity=".45"/><ellipse cx="137" cy="179" rx="4" ry="2" fill="#FFFFFF" opacity=".45"/>
+</svg>

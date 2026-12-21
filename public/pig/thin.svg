@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <radialGradient id="pthSkin" cx="40%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#FFE8E6"/><stop offset=".45" stop-color="#FDC3C8"/><stop offset=".85" stop-color="#F3A2AE"/><stop offset="1" stop-color="#E98E9E"/>
+    </radialGradient>
+    <radialGradient id="pthBody" cx="45%" cy="25%" r="85%">
+      <stop offset="0" stop-color="#FFD8DA"/><stop offset=".6" stop-color="#F6AFB9"/><stop offset="1" stop-color="#E58A9B"/>
+    </radialGradient>
+    <radialGradient id="pthSnout" cx="45%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#FFD0DB"/><stop offset=".7" stop-color="#F6A2B7"/><stop offset="1" stop-color="#EA8DA5"/>
+    </radialGradient>
+    <radialGradient id="pthEar" cx="50%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#FFC9D6"/><stop offset="1" stop-color="#EE8DA6"/>
+    </radialGradient>
+    <radialGradient id="pthBlush" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FF7A98" stop-opacity=".5"/><stop offset="1" stop-color="#FF7A98" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pthCoin" cx="35%" cy="28%" r="80%">
+      <stop offset="0" stop-color="#FFF4C2"/><stop offset=".45" stop-color="#FFD45C"/><stop offset="1" stop-color="#DFA21E"/>
+    </radialGradient>
+    <radialGradient id="pthShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#B85A78" stop-opacity=".28"/><stop offset="1" stop-color="#B85A78" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pthShade" cx="62%" cy="78%" r="60%">
+      <stop offset="0" stop-color="#C9607E" stop-opacity=".28"/><stop offset="1" stop-color="#C9607E" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="pthTex" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="2.6" numOctaves="1" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 .96  0 0 0 0 .97  0 0 0 .5 -.2" result="nc"/>
+      <feGaussianBlur in="nc" stdDeviation=".35" result="nb"/>
+      <feComposite in="nb" in2="SourceGraphic" operator="in" result="ni"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="ni"/></feMerge>
+    </filter>
+    <filter id="pthFuzz" x="-12%" y="-12%" width="124%" height="124%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.4 1.1" numOctaves="2" seed="5" result="t"/>
+      <feDisplacementMap in="SourceGraphic" in2="t" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation=".45"/>
+    </filter>
+    <filter id="pthSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="pthSoft2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+    <clipPath id="pthHeadClip"><path d="M120 44c54 0 88 28 88 66 0 20-8 34-20 46-14 14-40 22-68 22s-54-8-68-22c-12-12-20-26-20-46 0-38 34-66 88-66z"/></clipPath>
+    <clipPath id="pthBodyClip"><path d="M64 202c-4-30 18-50 56-50s60 20 56 50c-2 11-20 16-56 16s-54-5-56-16z"/></clipPath>
+  </defs>
+  <ellipse cx="120" cy="222" rx="74" ry="10" fill="url(#pthShadow)"/>
+  <g filter="url(#pthFuzz)" opacity=".9" fill="#FCD3DA" stroke="#FFE4E8" stroke-width="5" stroke-linejoin="round">
+    <path d="M64 202c-4-30 18-50 56-50s60 20 56 50c-2 11-20 16-56 16s-54-5-56-16z"/><path d="M66 60c-18 0-36 12-40 30-2 9 7 12 14 7 12-9 26-20 34-30z"/><path d="M174 60c18 0 36 12 40 30 2 9-7 12-14 7-12-9-26-20-34-30z"/><path d="M120 44c54 0 88 28 88 66 0 20-8 34-20 46-14 14-40 22-68 22s-54-8-68-22c-12-12-20-26-20-46 0-38 34-66 88-66z"/>
+    <ellipse cx="92" cy="214" rx="17" ry="9"/><ellipse cx="148" cy="214" rx="17" ry="9"/>
+  </g>
+  <g filter="url(#pthTex)">
+    <path d="M64 202c-4-30 18-50 56-50s60 20 56 50c-2 11-20 16-56 16s-54-5-56-16z" fill="url(#pthBody)"/>
+    <g clip-path="url(#pthBodyClip)"><ellipse cx="140" cy="214" rx="50" ry="26" fill="url(#pthShade)"/></g>
+    <ellipse cx="92" cy="214" rx="17" ry="9" fill="#EE93AB"/><ellipse cx="148" cy="214" rx="17" ry="9" fill="#EE93AB"/>
+    <ellipse cx="88" cy="211" rx="6" ry="2.5" fill="#FFFFFF" opacity=".35"/>
+    <path d="M172 190c8-4 15 0 14 6-1 5-8 6-10 2-1-3 2-5 4-4" fill="none" stroke="#EE93AB" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M66 60c-18 0-36 12-40 30-2 9 7 12 14 7 12-9 26-20 34-30z" fill="url(#pthEar)"/>
+    <path d="M58 68c-10 2-20 10-24 20" stroke-width="0" fill="#FFADC0" opacity=".65" filter="url(#pthSoft2)"/>
+    <path d="M174 60c18 0 36 12 40 30 2 9-7 12-14 7-12-9-26-20-34-30z" fill="url(#pthEar)"/>
+    <path d="M182 68c10 2 20 10 24 20" stroke-width="0" fill="#FFADC0" opacity=".65" filter="url(#pthSoft2)"/>
+    <path d="M120 44c54 0 88 28 88 66 0 20-8 34-20 46-14 14-40 22-68 22s-54-8-68-22c-12-12-20-26-20-46 0-38 34-66 88-66z" fill="url(#pthSkin)"/>
+    <g clip-path="url(#pthHeadClip)">
+      <ellipse cx="146" cy="168" rx="80" ry="40" fill="url(#pthShade)"/>
+      <path d="M120 44c54 0 88 28 88 66 0 20-8 34-20 46-14 14-40 22-68 22s-54-8-68-22c-12-12-20-26-20-46 0-38 34-66 88-66z" fill="none" stroke="#FFFFFF" stroke-width="10" opacity=".55" filter="url(#pthSoft)"/>
+    </g>
+    <ellipse cx="94" cy="64" rx="30" ry="13" fill="#FFFFFF" opacity=".55" filter="url(#pthSoft)" transform="rotate(-14 94 64)"/>
+    <ellipse cx="88" cy="62" rx="10" ry="4" fill="#FFFFFF" opacity=".6" filter="url(#pthSoft2)" transform="rotate(-14 88 62)"/>
+    <rect x="106" y="47" width="28" height="7" rx="3.5" fill="#D9799A"/>
+    <rect x="108" y="53" width="24" height="2" rx="1" fill="#FFFFFF" opacity=".45"/>
+    <ellipse cx="120" cy="130" rx="22" ry="15.5" fill="url(#pthSnout)"/>
+  </g>
+    <path d="M98 62v13M109 59v15M120 58v16M131 59v15M142 62v13" stroke="#9D8FD0" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>
+    <path d="M83 112.5l13-2.5a6.6 6.6 0 0 1-13 2.5z" fill="#3A2230"/><path d="M157 112.5l-13-2.5a6.6 6.6 0 0 0 13 2.5z" fill="#3A2230"/>
+    <path d="M80 114q8-5 18-5M160 114q-8-5-18-5" stroke="#7A3A55" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M82 104l12-2M158 104l-12-2" stroke="#7A3A55" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>
+    <circle cx="88.5" cy="113.5" r="1.3" fill="#FFFFFF"/><circle cx="150.5" cy="113.5" r="1.3" fill="#FFFFFF"/>
+    <path d="M66 118q-2 16 10 30M174 118q2 16-10 30" stroke="#C46F88" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".7"/>
+    <path d="M79 178q9-4 16 1M77 189q10-4 18 1M78 200q9-4 16 1M161 178q-9-4-16 1M163 189q-10-4-18 1M162 200q-9-4-16 1" stroke="#C46F88" stroke-width="2.8" fill="none" stroke-linecap="round" opacity=".75"/>
+    <path d="M104 196q16 8 32 0" stroke="#C46F88" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".5"/>
+    <ellipse cx="112" cy="131" rx="3.8" ry="5.2" fill="#C85D7F"/><ellipse cx="128" cy="131" rx="3.8" ry="5.2" fill="#C85D7F"/>
+    <ellipse cx="114" cy="122" rx="9" ry="3.2" fill="#FFFFFF" opacity=".55" filter="url(#pthSoft2)"/>
+    <path d="M111 154q4.5-4 9 0t9 0" stroke="#9A4563" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g filter="url(#pthTex)"><ellipse cx="100" cy="182" rx="11" ry="9" fill="#F7B3BE"/><ellipse cx="140" cy="182" rx="11" ry="9" fill="#F7B3BE"/></g>
+    <ellipse cx="97" cy="179" rx="4" ry="2" fill="#FFFFFF" opacity=".45"/><ellipse cx="137" cy="179" rx="4" ry="2" fill="#FFFFFF" opacity=".45"/>
+  <g fill="none" stroke="#C46F88" stroke-width="2" stroke-linecap="round" opacity=".8"><path d="M24 172q5-5 9 0t9 0"/><path d="M28 182q5-5 9 0t9 0"/></g>
+  <text x="40" y="200" text-anchor="middle" font-family="Jua, sans-serif" font-size="11" fill="#C46F88">꼬르륵</text>
+</svg>

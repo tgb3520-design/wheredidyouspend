@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="어따썼니">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=7">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=8">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-512.png?v=7">
+<link rel="icon" type="image/png" href="icon-512.png?v=8">
 <title>어따썼니</title>
 <meta name="theme-color" content="#F3F6FD">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Inter:wght@500;700;800&family=Jua&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 다정한 통장, 숫자가 주인공
    IDEA: 파스텔 하늘색 통장 표지 위에 남은 돈을 크게 찍어 둔 출납부
@@ -171,6 +171,14 @@ button.fold small{font-weight:400;color:var(--mut);font-size:12px;margin-left:8p
 .rres{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;border-radius:14px;background:var(--soft2);border:1px solid var(--line);min-height:56px;color:var(--ink)}
 .rce{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}.rcer{display:flex;gap:6px;align-items:flex-start}.rcer textarea{flex:1;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);color:var(--ink);resize:vertical;min-height:0;height:auto;line-height:1.4}
 .rceg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.rceg label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}.rceg label.wide{grid-column:1/-1}.rceh{margin:6px 0 0;font-size:12px}
+.pig{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:12px;row-gap:12px;align-items:end;border-radius:26px;padding:16px;background:light-dark(#FFEDF1,#2B1D27)}
+.pig[data-mood=happy]{background:light-dark(#E6F6ED,#17302A)}.pig[data-mood=worry]{background:light-dark(#FFF3D8,#33291A)}
+.pig img{width:96px;height:96px;display:block;margin:-6px 0 -4px}
+.pig .say{margin:0;background:var(--card);color:var(--ink);border-radius:18px 18px 18px 4px;padding:11px 14px;font-family:Jua,"Noto Sans KR",sans-serif;font-size:17px;line-height:1.4;text-wrap:pretty;align-self:center}
+.pig .wk{grid-column:1/-1;background:var(--card);border-radius:18px;padding:13px 15px}
+.pig .wkh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;color:var(--mut)}.pig .wkh b{font-size:22px;color:var(--ink);letter-spacing:-.5px}.pig .wkh b.neg{color:var(--warn)}
+.pig .wkt{height:9px;border-radius:5px;background:var(--soft);overflow:hidden;margin:8px 0 7px}.pig .wkt i{display:block;height:100%;border-radius:5px;background:var(--acc)}
+.pig[data-mood=thin] .wkt i{background:var(--warn)}.pig .wk p{margin:0;font-size:12.5px;color:var(--mut)}
 details.dt{margin:4px 0 0}details.dt summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mut);font-size:14px;list-style:none}
 details.dt summary::-webkit-details-marker{display:none}details.dt summary::after{content:"›";margin-left:6px;transition:transform .15s}details.dt[open] summary::after{transform:rotate(90deg)}
 .srch{margin:4px 0 6px}.srch input{background:var(--card);border-color:transparent;border-radius:14px;min-height:46px}
@@ -270,6 +278,15 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
   <div class="view" id="v-book">
     <div id="mnavSentinel"></div>
     <div class="mnav"><button id="mPrev" aria-label="이전 기간"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><b id="mLab"></b><button id="mNext" aria-label="다음 기간"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <section id="pigBox" class="pig" hidden aria-live="polite">
+      <img id="pigImg" alt="" width="96" height="96">
+      <p class="say" id="pigSay"></p>
+      <div class="wk" id="pigWeek">
+        <div class="wkh"><span id="pigWk"></span><b class="num" id="pigNum"></b></div>
+        <div class="wkt"><i id="pigBar"></i></div>
+        <p id="pigSub"></p>
+      </div>
+    </section>
     <section id="rateBook" hidden>
       <h2>우대금리 챙기기 <span class="rdd" id="rateDday"></span></h2>
       <div id="rateBookList"></div>
@@ -1555,6 +1572,7 @@ function saveSheet(){
 
 /* ---------- 공통 ---------- */
 function render(){
+  try{renderPig()}catch(e){console.warn(e)}
   try{renderRate()}catch(e){console.warn(e)}
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
   document.querySelectorAll('nav.bt button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
@@ -1795,6 +1813,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 document.addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.pp&&S.push){S.push.prefs=S.push.prefs||{};S.push.prefs[c.dataset.pp]=c.checked;save()}});
 /*HOOK*/
 /*RATE*/
+/*PIG*/
 async function fbInit(){
   if(!FB_CONFIG){renderSync();hideSplash();return}
   try{

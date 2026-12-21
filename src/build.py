@@ -6,7 +6,8 @@ table = (here / "tax-table.js").read_text(encoding="utf-8")
 noti = (here / "noti-parse.js").read_text(encoding="utf-8")
 hook = (here / "hook.js").read_text(encoding="utf-8")
 rate = (here / "rate.js").read_text(encoding="utf-8")
-for k, v in (("/*TABLE*/", table), ("/*NOTI*/", noti), ("/*HOOK*/", hook), ("/*RATE*/", rate)):
+pig = (here / "pig.js").read_text(encoding="utf-8")
+for k, v in (("/*TABLE*/", table), ("/*NOTI*/", noti), ("/*HOOK*/", hook), ("/*RATE*/", rate), ("/*PIG*/", pig)):
     assert html.count(k) == 1, k
     html = html.replace(k, v)
 (here.parent / "public" / "index.html").write_text(html, encoding="utf-8")

@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="어따썼니">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=7">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=8">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-512.png?v=7">
+<link rel="icon" type="image/png" href="icon-512.png?v=8">
 <title>어따썼니</title>
 <meta name="theme-color" content="#F3F6FD">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Inter:wght@500;700;800&family=Jua&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 다정한 통장, 숫자가 주인공
    IDEA: 파스텔 하늘색 통장 표지 위에 남은 돈을 크게 찍어 둔 출납부
@@ -171,6 +171,14 @@ button.fold small{font-weight:400;color:var(--mut);font-size:12px;margin-left:8p
 .rres{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;border-radius:14px;background:var(--soft2);border:1px solid var(--line);min-height:56px;color:var(--ink)}
 .rce{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}.rcer{display:flex;gap:6px;align-items:flex-start}.rcer textarea{flex:1;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);color:var(--ink);resize:vertical;min-height:0;height:auto;line-height:1.4}
 .rceg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.rceg label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}.rceg label.wide{grid-column:1/-1}.rceh{margin:6px 0 0;font-size:12px}
+.pig{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:12px;row-gap:12px;align-items:end;border-radius:26px;padding:16px;background:light-dark(#FFEDF1,#2B1D27)}
+.pig[data-mood=happy]{background:light-dark(#E6F6ED,#17302A)}.pig[data-mood=worry]{background:light-dark(#FFF3D8,#33291A)}
+.pig img{width:96px;height:96px;display:block;margin:-6px 0 -4px}
+.pig .say{margin:0;background:var(--card);color:var(--ink);border-radius:18px 18px 18px 4px;padding:11px 14px;font-family:Jua,"Noto Sans KR",sans-serif;font-size:17px;line-height:1.4;text-wrap:pretty;align-self:center}
+.pig .wk{grid-column:1/-1;background:var(--card);border-radius:18px;padding:13px 15px}
+.pig .wkh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;color:var(--mut)}.pig .wkh b{font-size:22px;color:var(--ink);letter-spacing:-.5px}.pig .wkh b.neg{color:var(--warn)}
+.pig .wkt{height:9px;border-radius:5px;background:var(--soft);overflow:hidden;margin:8px 0 7px}.pig .wkt i{display:block;height:100%;border-radius:5px;background:var(--acc)}
+.pig[data-mood=thin] .wkt i{background:var(--warn)}.pig .wk p{margin:0;font-size:12.5px;color:var(--mut)}
 details.dt{margin:4px 0 0}details.dt summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mut);font-size:14px;list-style:none}
 details.dt summary::-webkit-details-marker{display:none}details.dt summary::after{content:"›";margin-left:6px;transition:transform .15s}details.dt[open] summary::after{transform:rotate(90deg)}
 .srch{margin:4px 0 6px}.srch input{background:var(--card);border-color:transparent;border-radius:14px;min-height:46px}
@@ -270,6 +278,15 @@ button.warnb{background:var(--warn);border-color:var(--warn);color:#fff;font-wei
   <div class="view" id="v-book">
     <div id="mnavSentinel"></div>
     <div class="mnav"><button id="mPrev" aria-label="이전 기간"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><b id="mLab"></b><button id="mNext" aria-label="다음 기간"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <section id="pigBox" class="pig" hidden aria-live="polite">
+      <img id="pigImg" alt="" width="96" height="96">
+      <p class="say" id="pigSay"></p>
+      <div class="wk" id="pigWeek">
+        <div class="wkh"><span id="pigWk"></span><b class="num" id="pigNum"></b></div>
+        <div class="wkt"><i id="pigBar"></i></div>
+        <p id="pigSub"></p>
+      </div>
+    </section>
     <section id="rateBook" hidden>
       <h2>우대금리 챙기기 <span class="rdd" id="rateDday"></span></h2>
       <div id="rateBookList"></div>
@@ -1646,6 +1663,7 @@ function saveSheet(){
 
 /* ---------- 공통 ---------- */
 function render(){
+  try{renderPig()}catch(e){console.warn(e)}
   try{renderRate()}catch(e){console.warn(e)}
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
   document.querySelectorAll('nav.bt button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
@@ -1934,7 +1952,7 @@ async function hookDrain(){
     if(miss.length){S.hookMiss=[...miss,...(S.hookMiss||[])].slice(0,20)}
     if(add.length||gone.length||miss.length){
       const ids=new Set(gone.map(t=>t.id));S.tx=S.tx.filter(t=>!ids.has(t.id));S.tx.push(...add);save();render();
-      const msg=[add.length?`결제 알림으로 ${add.length}건을 기록했어요`:'',gone.length?`취소된 ${gone.length}건을 지웠어요`:''].filter(Boolean).join(' · ');
+      const msg=[add.length?`꿀꿀이가 결제 알림 ${add.length}건 받아 적었어`:'',gone.length?`취소된 ${gone.length}건은 지웠어`:''].filter(Boolean).join(' · ');
       if(msg)toast(msg,()=>{const a=new Set(add.map(t=>t.id));S.tx=S.tx.filter(t=>!a.has(t.id));S.tx.push(...gone);save();render()});
     }
     // 내역으로 옮긴(또는 버린) 원본 알림은 지운다
@@ -2172,6 +2190,49 @@ document.addEventListener('change',e=>{
   else if(t.dataset&&t.dataset.rcf==='type'){rateEdRead();renderRateEd()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='rateQ')rateSearch(e.target.value.trim())});
+
+/* ---------- 꿀꿀이 (가계부 첫 화면 캐릭터) ----------
+   이번 주 첫 번째 계좌(계좌별 현황 맨 위)의 주간 계획 대비 쓴 돈으로 기분을 정한다.
+   신남: 요일까지 하루 몫의 70% 이하 · 맑음: 보통 · 걱정: 주간 계획 80% 넘음 또는 하루 몫보다 빨리 · 홀쭉: 주간 계획 넘음
+   말투는 엄마 잔소리 + 꿀꿀이. 그림은 public/pig/*.svg */
+const PIG_LAB={happy:'신남',calm:'맑음',worry:'걱정',thin:'홀쭉'};
+function pigMood(){
+  let sn;try{sn=pushSnap()}catch(e){return null}
+  const m=sn.main;if(!m||!m.plan)return {mood:'calm',sn,none:true};
+  const td=sn.day,wd=Math.round((dOf(sn.we)-dOf(sn.ws))/864e5)+1,done=Math.round((dOf(td)-dOf(sn.ws))/864e5)+1;
+  const pace=m.plan*done/wd,used=m.used,left=m.plan-used,daysLeft=wd-done;
+  let mood='calm';
+  if(used>m.plan)mood='thin';
+  else if(used>=m.plan*.8||used>pace*1.1)mood='worry';
+  else if(used<=pace*.7)mood='happy';
+  return {mood,sn,m,used,left,daysLeft,pct:Math.round(used/m.plan*100)};
+}
+function pigLine(p){
+  if(p.none)return '월급 나누기에서 계좌를 정해 주면 꿀꿀이가 이번 주 살림을 봐 줄게.';
+  const L=won(Math.max(0,p.left)),D=p.daysLeft;
+  return {
+    happy:`이번 주 아주 잘하고 있다! 남은 ${L}원은 꿀꿀이가 꼭 쥐고 있을게.`,
+    calm:`괜찮다, 딱 적당히 쓰고 있어. 이번 주 ${L}원 남았다.`,
+    worry:p.pct>=80?`벌써 ${p.pct}% 썼다. 배달은 좀 참자? 꿀꿀이 식은땀 난다.`:`하루 몫보다 빨리 쓰고 있다. ${D?`남은 ${D}일은 `:''}천천히 가자?`,
+    thin:`이번 주 ${won(-p.left)}원 넘었다... 꿀꿀이 홀쭉해진 거 보이지?${D?` 남은 ${D}일은 집밥 먹자.`:''}`
+  }[p.mood];
+}
+function renderPig(){
+  const box=$('pigBox');if(!box)return;
+  const cur=month===periodOf(today());box.hidden=!cur;if(!cur)return;
+  const p=pigMood();if(!p){box.hidden=true;return}
+  box.dataset.mood=p.mood;
+  const img=$('pigImg'),src='pig/'+p.mood+'.svg';
+  if(img.getAttribute('src')!==src){img.setAttribute('src',src);img.alt='꿀꿀이 '+PIG_LAB[p.mood]}
+  $('pigSay').textContent=pigLine(p);
+  if(p.none){$('pigWeek').hidden=true;return}
+  $('pigWeek').hidden=false;
+  $('pigWk').textContent=`이번 주 ${p.m.n}`;
+  $('pigNum').textContent=p.left>=0?`${won(p.left)}원 남음`:`${won(-p.left)}원 넘음`;
+  $('pigNum').classList.toggle('neg',p.left<0);
+  $('pigBar').style.width=Math.min(100,Math.round(p.used/p.m.plan*100))+'%';
+  $('pigSub').textContent=`주간 계획 ${won(p.m.plan)}원 중 ${won(p.used)}원 · 꿀꿀이 기분 ${PIG_LAB[p.mood]}`;
+}
 
 async function fbInit(){
   if(!FB_CONFIG){renderSync();hideSplash();return}
